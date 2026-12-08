@@ -1,0 +1,24 @@
+[wiki]
+base_url = "https://wiki.languageinvention.com"
+dialogue_urls = ["https://wiki.languageinvention.com/Dune:_Part_Two_dialogue"]
+user_agent = "chakobsa-tools/0.1 (wiki.languageinvention.com audit; read-only)"
+requests_per_second = 3.0
+max_retries = 3
+cache_dir = ".cache/wiki"
+cache_ttl_hours = 168
+form_of_max_depth = 2
+
+[scripts]
+cache_dir = ".cache/scripts"
+files = [
+    { id = "dune1", path = "docs/scripts/master_dune1_dialogue.pdf" },
+    { id = "dune2", path = "docs/scripts/master_dune2_dialogue.pdf" },
+]
+
+[scripts.exclusions]
+translation_exact = ["(Please see video.)", "N/A"]
+speakers = ["SARDAUKAR PRIEST"]
+scene_substrings = ["SALUSA SECUNDUS"]
+scene_speaker_rules = [
+    { scene_substring = "VOICE COMMANDS", speaker = "GROUP" },
+]

@@ -1,0 +1,63 @@
+# Categorized lowercase skip lists for non-Chakobsa proper nouns,
+# Herbert/Arabic loanwords, non-lexical utterances, and multi-word phrases.
+
+proper_nouns = [
+    "arrakis",
+    "atreidis",
+    "chani",
+    "duncan",
+    "feyd",
+    "harkonnen",
+    "jamis",
+    "jeske",
+    "kynes",
+    "liiyet",
+    "mapes",
+    "paul",
+    "rabban",
+    "ramallo",
+    "sardaakra",
+    "shishakli",
+    "stilgar",
+    "tabr",
+    "usla",
+]
+
+loanwords = [
+    "al",
+    "dib",
+    "fedaikin",
+    "gaib",
+    "gayib",
+    "ghaib",
+    "huluud",
+    "khaderach",
+    "kwisats",
+    "lisaan",
+    "lisan",
+    "mahda",
+    "mahdi",
+    "mwad",
+    "mwaddib",
+    "saich",
+    "sayyadina",
+    "shai",
+    "shaya",
+    "sich",
+    "sietch",
+    "sihaya",
+]
+
+non_lexical = [
+    "hann",
+    "he",
+]
+
+phrases = [
+    "lisaan al-gayib",
+    "lisan al gaib",
+    "mwad dib",
+    "paul atreidis",
+    "shai huluud",
+    "sich tabr",
+]

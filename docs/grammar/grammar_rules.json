@@ -1,0 +1,1185 @@
+{
+  "version": "1.0.0",
+  "sources": [
+    "docs/grammar/chakobsa_phonology_orthography.md",
+    "docs/grammar/chakobsa_pronouns_clitics.md",
+    "docs/grammar/chakobsa_noun_inflection.md",
+    "docs/grammar/chakobsa_verb_inflection.md",
+    "docs/grammar/chakobsa_root_modifiers.md",
+    "wiki.languageinvention.com (verified live Lua conjugation variants: shuna, zama, nakala)"
+  ],
+  "phonology": {
+    "single_consonants": [
+      "b",
+      "d",
+      "f",
+      "g",
+      "h",
+      "j",
+      "k",
+      "l",
+      "m",
+      "n",
+      "p",
+      "q",
+      "r",
+      "s",
+      "t",
+      "v",
+      "w",
+      "y",
+      "z",
+      "'"
+    ],
+    "digraphs": [
+      "ch",
+      "dh",
+      "gh",
+      "kh",
+      "sh",
+      "th",
+      "zh",
+      "kw"
+    ],
+    "digraph_ipa": {
+      "ch": "tʃ",
+      "dh": "ð",
+      "gh": "ɣ",
+      "kh": "x",
+      "sh": "ʃ",
+      "th": "θ",
+      "zh": "ʒ",
+      "kw": "kʷ"
+    },
+    "digraph_gemination": {
+      "ch": "cch",
+      "dh": "ddh",
+      "gh": "ggh",
+      "kh": "kkh",
+      "sh": "ssh",
+      "th": "tth",
+      "zh": "zzh"
+    },
+    "short_vowels": [
+      "a",
+      "e",
+      "i",
+      "o",
+      "u"
+    ],
+    "long_vowels": [
+      "aa",
+      "ii",
+      "uu",
+      "ee",
+      "oo"
+    ],
+    "diphthongs": [
+      "ai",
+      "au",
+      "ei",
+      "ey",
+      "oi"
+    ],
+    "voicing_pairs": [
+      {
+        "voiceless": "p",
+        "voiced": "b"
+      },
+      {
+        "voiceless": "t",
+        "voiced": "d"
+      },
+      {
+        "voiceless": "k",
+        "voiced": "g"
+      },
+      {
+        "voiceless": "f",
+        "voiced": "v"
+      },
+      {
+        "voiceless": "th",
+        "voiced": "dh"
+      },
+      {
+        "voiceless": "s",
+        "voiced": "z"
+      },
+      {
+        "voiceless": "sh",
+        "voiced": "zh"
+      },
+      {
+        "voiceless": "ch",
+        "voiced": "j"
+      }
+    ],
+    "place_assimilation": {
+      "locative_labial": {
+        "base": "un-",
+        "assimilated": "um-",
+        "before": [
+          "p",
+          "b",
+          "m",
+          "f",
+          "v"
+        ]
+      },
+      "nasal_coronal": {
+        "base": "m",
+        "assimilated": "n",
+        "before": [
+          "t",
+          "d",
+          "s",
+          "z"
+        ]
+      },
+      "ablative_voiced": {
+        "base": "is-",
+        "assimilated": "iz-",
+        "before": [
+          "b",
+          "d",
+          "g",
+          "v",
+          "dh",
+          "z",
+          "gh"
+        ]
+      },
+      "ablative_postalveolar": {
+        "base": "is-",
+        "assimilated": "ish-",
+        "before": [
+          "sh",
+          "zh",
+          "ch",
+          "j"
+        ]
+      }
+    },
+    "plural_ablaut": {
+      "a": [
+        "aa"
+      ],
+      "e": [
+        "ai",
+        "ii"
+      ],
+      "i": [
+        "ii"
+      ],
+      "o": [
+        "au"
+      ],
+      "u": [
+        "au",
+        "ai",
+        "o"
+      ],
+      "wa": [
+        "au",
+        "o"
+      ]
+    },
+    "passive_3sg_variants": [
+      "s'h",
+      "s-h",
+      "sh"
+    ]
+  },
+  "pronouns_and_clitics": {
+    "persons": [
+      "1sg",
+      "2sg",
+      "3sg",
+      "1pl",
+      "2_3pl",
+      "rel_sg",
+      "rel_pl"
+    ],
+    "proclitics": [
+      {
+        "canonical": "un-",
+        "variants": [
+          "un-",
+          "um-"
+        ],
+        "v_initial_variant": "n-",
+        "function": "LOC",
+        "gloss": "in, at, on, for",
+        "examples": [
+          "un-lishi",
+          "un-leki",
+          "un-sich",
+          "nukri"
+        ]
+      },
+      {
+        "canonical": "a-",
+        "variants": [
+          "a-"
+        ],
+        "v_initial_variant": "h-",
+        "function": "ALL",
+        "gloss": "to, towards, into",
+        "examples": [
+          "a-redh",
+          "a-lek",
+          "a-scha",
+          "hukir"
+        ]
+      },
+      {
+        "canonical": "is-",
+        "variants": [
+          "is-",
+          "iz-",
+          "ish-"
+        ],
+        "v_initial_variant": "s-",
+        "function": "ABL",
+        "gloss": "from, out of",
+        "examples": [
+          "is-redha",
+          "iz-zama",
+          "is-kaifa",
+          "sukra"
+        ]
+      },
+      {
+        "canonical": "sa-",
+        "variants": [
+          "sa-",
+          "sah-"
+        ],
+        "v_initial_variant": null,
+        "function": "PREP",
+        "gloss": "with, by",
+        "examples": [
+          "sa-garga",
+          "sah-ifir"
+        ]
+      },
+      {
+        "canonical": "h'-",
+        "variants": [
+          "h'-"
+        ],
+        "v_initial_variant": null,
+        "function": "CONJ",
+        "gloss": "and (elided hi before vowel/prefix)",
+        "examples": [
+          "h'is-nata"
+        ]
+      }
+    ],
+    "independent": {
+      "1sg": [
+        "nii",
+        "yi"
+      ],
+      "2sg": [
+        "she"
+      ],
+      "3sg": [
+        "ha",
+        "ho"
+      ],
+      "1pl": [
+        "mem"
+      ],
+      "2_3pl": [
+        "kaah"
+      ],
+      "rel_sg": [
+        "bit"
+      ],
+      "rel_pl": [
+        "bet"
+      ]
+    },
+    "dependent_possessive": {
+      "1sg": {
+        "post_v": "yi",
+        "post_c": "ii"
+      },
+      "2sg": {
+        "post_v": "sh",
+        "post_c": "ash"
+      },
+      "3sg": {
+        "post_v": "ha",
+        "post_c": "aha"
+      },
+      "1pl": {
+        "post_v": "m",
+        "post_c": "im"
+      },
+      "2_3pl": {
+        "post_v": "k",
+        "post_c": "ak"
+      },
+      "rel_sg": {
+        "post_v": "bit",
+        "post_c": "bit"
+      },
+      "rel_pl": {
+        "post_v": "bet",
+        "post_c": "bet"
+      }
+    },
+    "non_final_object": {
+      "1sg": "ni",
+      "2sg": "sha",
+      "3sg": "la",
+      "1pl": "ma",
+      "2_3pl": "ga",
+      "rel_sg": "bi",
+      "rel_pl": "ba"
+    },
+    "final_object": {
+      "1sg": "nii",
+      "2sg": "shii",
+      "3sg": "ho",
+      "1pl": "ma",
+      "2_3pl": "kaa",
+      "rel_sg": "bit",
+      "rel_pl": "bet"
+    },
+    "preposition_stems": {
+      "ru": {
+        "stem": "ru",
+        "gloss": "to, for",
+        "pronominal_type": "dependent",
+        "forms": [
+          "ruyi",
+          "ruu",
+          "rush",
+          "ruha",
+          "rum",
+          "ruk"
+        ]
+      },
+      "o": {
+        "stem": "o",
+        "gloss": "on",
+        "pronominal_type": "object",
+        "forms": [
+          "onii",
+          "oshii"
+        ]
+      },
+      "sa": {
+        "stem": "sa",
+        "gloss": "by, with",
+        "pronominal_type": "object",
+        "forms": [
+          "sanii",
+          "sashii",
+          "saho",
+          "sama",
+          "sakaa",
+          "sabit"
+        ]
+      },
+      "hiy": {
+        "stem": "hiy",
+        "gloss": "and, with",
+        "pronominal_type": "dependent_or_object",
+        "forms": []
+      },
+      "un": {
+        "stem": "un",
+        "gloss": "in, at, on, for",
+        "pronominal_type": "dependent_or_object",
+        "forms": []
+      }
+    }
+  },
+  "verb_inflection": {
+    "voices": [
+      "standard",
+      "causative",
+      "passive"
+    ],
+    "aspects": [
+      "ipfv",
+      "pfv"
+    ],
+    "slots": [
+      "inf",
+      "imp",
+      "1sg",
+      "2sg",
+      "3sg",
+      "1pl",
+      "2_3pl",
+      "rel_sg",
+      "rel_pl"
+    ],
+    "citation_slot": {
+      "voice": "standard",
+      "aspect": "ipfv",
+      "slot": "inf"
+    },
+    "subordinators_triggering_pfv_inf": [
+      "sish",
+      "wa",
+      "hu"
+    ],
+    "template_placeholders": {
+      "{base}": "Initial consonant (optional) + root vowel (C1V or V)",
+      "{c2}": "Medial root consonant (C2)",
+      "{c2c2}": "Geminated medial root consonant (CC or CCh per digraph_gemination)",
+      "{m}": "Root modifier consonant/digraph (M) for modified verbs"
+    },
+    "unmodified": {
+      "standard": {
+        "ipfv": {
+          "inf": "{base}{c2}a",
+          "imp": "{base}{c2}a",
+          "1sg": "{base}{c2}ii",
+          "2sg": "{base}{c2}aash",
+          "3sg": "{base}{c2}aaha",
+          "1pl": "{base}{c2}iim",
+          "2_3pl": "{base}{c2}aak",
+          "rel_sg": "{base}{c2}aabit",
+          "rel_pl": "{base}{c2}aabet"
+        },
+        "pfv": {
+          "inf": "{base}{c2c2}a",
+          "imp": null,
+          "1sg": "{base}{c2c2}ii",
+          "2sg": "{base}{c2c2}asha",
+          "3sg": "{base}{c2c2}aha",
+          "1pl": "{base}{c2c2}imi",
+          "2_3pl": "{base}{c2c2}aka",
+          "rel_sg": "{base}{c2c2}abit",
+          "rel_pl": "{base}{c2c2}abet"
+        }
+      },
+      "causative": {
+        "ipfv": {
+          "inf": "{base}{c2c2}u",
+          "imp": "{base}{c2c2}u",
+          "1sg": "{base}{c2c2}uuyi",
+          "2sg": "{base}{c2c2}uush",
+          "3sg": "{base}{c2c2}uuha",
+          "1pl": "{base}{c2c2}uum",
+          "2_3pl": "{base}{c2c2}uuk",
+          "rel_sg": "{base}{c2c2}uubit",
+          "rel_pl": "{base}{c2c2}uubet"
+        },
+        "pfv": {
+          "inf": "{base}{c2c2}uvu",
+          "imp": null,
+          "1sg": "{base}{c2c2}uyi",
+          "2sg": "{base}{c2c2}ushu",
+          "3sg": "{base}{c2c2}uha",
+          "1pl": "{base}{c2c2}umu",
+          "2_3pl": "{base}{c2c2}uku",
+          "rel_sg": "{base}{c2c2}ubit",
+          "rel_pl": "{base}{c2c2}ubet"
+        }
+      },
+      "passive": {
+        "ipfv": {
+          "inf": "{base}{c2}as",
+          "imp": "{base}{c2}as",
+          "1sg": "{base}{c2}aasii",
+          "2sg": "{base}{c2}aasash",
+          "3sg": "{base}{c2}aas'ha",
+          "1pl": "{base}{c2}aasim",
+          "2_3pl": "{base}{c2}aasak",
+          "rel_sg": "{base}{c2}aasabit",
+          "rel_pl": "{base}{c2}aasabet"
+        },
+        "pfv": {
+          "inf": "{base}{c2c2}asa",
+          "imp": null,
+          "1sg": "{base}{c2c2}asii",
+          "2sg": "{base}{c2c2}asash",
+          "3sg": "{base}{c2c2}as'ha",
+          "1pl": "{base}{c2c2}asim",
+          "2_3pl": "{base}{c2c2}asak",
+          "rel_sg": "{base}{c2c2}asbit",
+          "rel_pl": "{base}{c2c2}asbet"
+        }
+      }
+    },
+    "modified": {
+      "standard": {
+        "ipfv": {
+          "inf": "{base}{c2}a{m}a",
+          "imp": "{base}{c2}a{m}a",
+          "1sg": "{base}{c2}aa{m}ii",
+          "2sg": "{base}{c2}aa{m}ash",
+          "3sg": "{base}{c2}aa{m}aha",
+          "1pl": "{base}{c2}aa{m}im",
+          "2_3pl": "{base}{c2}aa{m}ak",
+          "rel_sg": "{base}{c2}aa{m}abit",
+          "rel_pl": "{base}{c2}aa{m}abet"
+        },
+        "pfv": {
+          "inf": "{base}{c2}{m}a",
+          "imp": null,
+          "1sg": "{base}{c2}{m}ii",
+          "2sg": "{base}{c2}{m}ash",
+          "3sg": "{base}{c2}{m}aha",
+          "1pl": "{base}{c2}{m}im",
+          "2_3pl": "{base}{c2}{m}ak",
+          "rel_sg": "{base}{c2}{m}abit",
+          "rel_pl": "{base}{c2}{m}abet"
+        }
+      },
+      "causative": {
+        "ipfv": {
+          "inf": "{base}{c2c2}u{m}",
+          "imp": "{base}{c2c2}u{m}",
+          "1sg": "{base}{c2c2}uu{m}ii",
+          "2sg": "{base}{c2c2}uu{m}ash",
+          "3sg": "{base}{c2c2}uu{m}aha",
+          "1pl": "{base}{c2c2}uu{m}im",
+          "2_3pl": "{base}{c2c2}uu{m}ak",
+          "rel_sg": "{base}{c2c2}uu{m}abit",
+          "rel_pl": "{base}{c2c2}uu{m}abet"
+        },
+        "pfv": {
+          "inf": "{base}{c2c2}u{m}u",
+          "imp": null,
+          "1sg": "{base}{c2c2}u{m}ii",
+          "2sg": "{base}{c2c2}u{m}ash",
+          "3sg": "{base}{c2c2}u{m}ha",
+          "1pl": "{base}{c2c2}u{m}im",
+          "2_3pl": "{base}{c2c2}u{m}ak",
+          "rel_sg": "{base}{c2c2}u{m}bit",
+          "rel_pl": "{base}{c2c2}u{m}bet"
+        }
+      },
+      "passive": {
+        "ipfv": {
+          "inf": "{base}{c2}aa{m}as",
+          "imp": "{base}{c2}aa{m}as",
+          "1sg": "{base}{c2}aa{m}asii",
+          "2sg": "{base}{c2}aa{m}asash",
+          "3sg": "{base}{c2}aa{m}as'ha",
+          "1pl": "{base}{c2}aa{m}asim",
+          "2_3pl": "{base}{c2}aa{m}asak",
+          "rel_sg": "{base}{c2}aa{m}asbit",
+          "rel_pl": "{base}{c2}aa{m}asbet"
+        },
+        "pfv": {
+          "inf": "{base}{c2}{m}as",
+          "imp": null,
+          "1sg": "{base}{c2}{m}asii",
+          "2sg": "{base}{c2}{m}asash",
+          "3sg": "{base}{c2}{m}as'ha",
+          "1pl": "{base}{c2}{m}asim",
+          "2_3pl": "{base}{c2}{m}asak",
+          "rel_sg": "{base}{c2}{m}asbit",
+          "rel_pl": "{base}{c2}{m}asbet"
+        }
+      }
+    },
+    "alternate_templates": {
+      "unmodified.standard.pfv.inf": [
+        "{base}{c2c2}aha"
+      ],
+      "modified.standard.ipfv.imp": [
+        "{base}{c2}{m}a"
+      ],
+      "modified.standard.pfv.inf": [
+        "{base}{c2}{m}aha"
+      ],
+      "modified.standard.pfv.2sg": [
+        "{base}{c2}{m}asha"
+      ],
+      "modified.standard.pfv.1pl": [
+        "{base}{c2}{m}imi"
+      ],
+      "modified.standard.pfv.2_3pl": [
+        "{base}{c2}{m}aka"
+      ],
+      "modified.causative.ipfv.inf": [
+        "{base}{c2c2}uu{m}"
+      ],
+      "modified.passive.ipfv.inf": [
+        "{base}{c2}a{m}as"
+      ],
+      "modified.passive.pfv.inf": [
+        "{base}{c2}{m}asa"
+      ]
+    }
+  },
+  "noun_inflection": {
+    "cases": [
+      "nom",
+      "acc",
+      "gen",
+      "loc",
+      "all",
+      "abl"
+    ],
+    "numbers": [
+      "sg",
+      "pl"
+    ],
+    "citation_slot": {
+      "case": "nom",
+      "number": "sg"
+    },
+    "oblique_prefix_map": {
+      "loc": {
+        "base_case": "nom",
+        "prefixes": [
+          "un-",
+          "um-",
+          "n-"
+        ]
+      },
+      "all": {
+        "base_case": "acc",
+        "prefixes": [
+          "a-",
+          "h-"
+        ]
+      },
+      "abl": {
+        "base_case": "gen",
+        "prefixes": [
+          "is-",
+          "iz-",
+          "ish-",
+          "s-"
+        ]
+      }
+    },
+    "class1_unmodified": {
+      "citation_suffix": "i",
+      "cases": {
+        "nom": {
+          "sg": "{root}i",
+          "pl": "{root_pl}i"
+        },
+        "acc": {
+          "sg": "{root}",
+          "pl": "{root_pl}"
+        },
+        "gen": {
+          "sg": "{root}a",
+          "pl": "{root_pl}a"
+        },
+        "loc": {
+          "sg": "{loc_prefix}{root}i",
+          "pl": "{loc_prefix}{root_pl}i"
+        },
+        "all": {
+          "sg": "{all_prefix}{root}",
+          "pl": "{all_prefix}{root_pl}"
+        },
+        "abl": {
+          "sg": "{abl_prefix}{root}a",
+          "pl": "{abl_prefix}{root_pl}a"
+        }
+      },
+      "special_rules": {
+        "wa_stem": {
+          "description": "Labialized/wa-stem nouns ablaut wa -> au in PL NOM/GEN and wa -> o in PL ACC/ALL",
+          "example_lemma": "kwadi",
+          "sg": {
+            "nom": "kwadi",
+            "acc": "kwad",
+            "gen": "kwada",
+            "loc": "un-kwadi",
+            "all": "a-kwad",
+            "abl": "is-kwada"
+          },
+          "pl": {
+            "nom": "kaudi",
+            "acc": "kod",
+            "gen": "kauda",
+            "loc": "un-kaudi",
+            "all": "a-kod",
+            "abl": "is-kauda"
+          }
+        },
+        "v_initial": {
+          "description": "Vowel-initial stems take non-hyphenated oblique prefixes (n-, h-, s-) or hyphenated forms and insert epenthetic vowels in cluster-final ACC",
+          "epenthetic_acc_examples": [
+            "ukri -> ukir / uker"
+          ],
+          "non_hyphenated_prefixes": {
+            "loc": "n-",
+            "all": "h-",
+            "abl": "s-"
+          },
+          "example_lemma": "ukri",
+          "sg": {
+            "nom": "ukri",
+            "acc": "ukir",
+            "gen": "ukra",
+            "loc": [
+              "nukri",
+              "un-ukri"
+            ],
+            "all": [
+              "hukir",
+              "a-ukir"
+            ],
+            "abl": [
+              "sukra",
+              "is-ukra"
+            ]
+          },
+          "pl": {
+            "nom": "ukairi",
+            "acc": "uker",
+            "gen": "ukaira",
+            "loc": [
+              "nukairi",
+              "un-ukairi"
+            ],
+            "all": [
+              "huker",
+              "a-uker"
+            ],
+            "abl": [
+              "sukaira",
+              "is-ukaira"
+            ]
+          }
+        },
+        "glide_final_vi": {
+          "description": "Final -vi vocalizes to -o in ACC",
+          "pattern": "-vi -> -o",
+          "example": {
+            "nom_sg": "shadvi",
+            "acc_sg": "shado"
+          }
+        }
+      }
+    },
+    "class2_modified": {
+      "citation_pattern": "{root}i{m}",
+      "cases": {
+        "nom": {
+          "sg": "{root}i{m}",
+          "pl": "{root_pl}i{m}"
+        },
+        "acc": {
+          "sg": "{root_sync}{m}{acc_v_sg}",
+          "pl": "{root_sync}{m}{acc_v_pl}"
+        },
+        "gen": {
+          "sg": "{root}a{m}",
+          "pl": "{root_pl}a{m}"
+        },
+        "loc": {
+          "sg": "{loc_prefix}{root}i{m}",
+          "pl": "{loc_prefix}{root_pl}i{m}"
+        },
+        "all": {
+          "sg": "{all_prefix}{root_sync}{m}{acc_v_sg}",
+          "pl": "{all_prefix}{root_sync}{m}{acc_v_pl}"
+        },
+        "abl": {
+          "sg": "{abl_prefix}{root}a{m}",
+          "pl": "{abl_prefix}{root_pl}a{m}"
+        }
+      },
+      "acc_sg_vowels_by_root_vowel": {
+        "a": [
+          "i",
+          "a"
+        ],
+        "e": [
+          "e",
+          "a"
+        ],
+        "i": [
+          "i",
+          "a"
+        ],
+        "o": [
+          "o",
+          "a"
+        ],
+        "u": [
+          "u",
+          "a"
+        ]
+      },
+      "doubly_modified": [
+        {
+          "pattern": "{root}{m1}{v}{m2}",
+          "modifiers": [
+            "s",
+            "t"
+          ],
+          "description": "First modifier syncopates permanently in the stem",
+          "example_lemma": "leksit",
+          "forms": {
+            "nom_sg": "leksit",
+            "acc_sg": "lekset",
+            "nom_pl": "liksit",
+            "gen_pl": "liikasat"
+          }
+        },
+        {
+          "pattern": "{root}{m1}i{m2}",
+          "modifiers": [
+            "dh",
+            "k"
+          ],
+          "description": "Doubly modified stem combining -dh and -k",
+          "example_lemma": "vizdhik",
+          "forms": {
+            "nom_sg": "vizdhik"
+          }
+        }
+      ]
+    },
+    "other_pos_suffixes": [
+      {
+        "suffix": "-ii",
+        "pos": [
+          "adjective",
+          "adverb"
+        ],
+        "modifier": "y",
+        "function": "adjectival / qualitative (from root + -i + -y)",
+        "examples": [
+          "ezlii",
+          "ludhii",
+          "fashii"
+        ]
+      },
+      {
+        "suffix": "-aiz",
+        "pos": [
+          "adjective"
+        ],
+        "modifier": "z",
+        "function": "augmentative / comparative",
+        "examples": [
+          "ludhaiz",
+          "omaiz"
+        ]
+      }
+    ]
+  },
+  "root_modifiers": {
+    "b": {
+      "modifier": "b",
+      "category": "Temporal / Unit / Partitive",
+      "description": "Temporal, unit, or partitive derivation",
+      "gloss_hints": [
+        "time",
+        "day",
+        "unit",
+        "part"
+      ],
+      "examples": [
+        "fizib"
+      ]
+    },
+    "ch": {
+      "modifier": "ch",
+      "category": "Diminutive 2 / Small Unit",
+      "description": "Secondary diminutive or small unit",
+      "gloss_hints": [
+        "small",
+        "drop",
+        "little",
+        "unit"
+      ],
+      "examples": [
+        "ekkercha"
+      ]
+    },
+    "dh": {
+      "modifier": "dh",
+      "category": "Reverential / Abstract / Transitivizing",
+      "description": "Reverential, abstract, or transitivizing derivation",
+      "gloss_hints": [
+        "reverend",
+        "abstract",
+        "sacred",
+        "transitive"
+      ],
+      "examples": [
+        "kalidh",
+        "isadha",
+        "anzaadha",
+        "afidh"
+      ]
+    },
+    "f": {
+      "modifier": "f",
+      "category": "Instrumental 1 / Transformative",
+      "description": "Primary instrumental or transformative derivation",
+      "gloss_hints": [
+        "change",
+        "transform",
+        "instrument",
+        "means"
+      ],
+      "examples": [
+        "kwadif",
+        "jahafa"
+      ]
+    },
+    "g": {
+      "modifier": "g",
+      "category": "Extensive",
+      "description": "Broadening, generational, or extended action",
+      "gloss_hints": [
+        "broad",
+        "extended",
+        "generational",
+        "grand-"
+      ],
+      "examples": [
+        "aahaga",
+        "anzaga",
+        "azaga",
+        "dimadhag",
+        "garig",
+        "uuthig",
+        "zamig",
+        "*jaraga",
+        "*kalig"
+      ]
+    },
+    "h": {
+      "modifier": "h",
+      "category": "Collective",
+      "description": "Group, lineage, or mass collective",
+      "gloss_hints": [
+        "group",
+        "lineage",
+        "heritage",
+        "collective",
+        "mass"
+      ],
+      "examples": [
+        "huraha",
+        "kyurih",
+        "lis'hi",
+        "qumih",
+        "zamih",
+        "*kalih"
+      ]
+    },
+    "j": {
+      "modifier": "j",
+      "category": "Animate",
+      "description": "Living being or personified entity",
+      "gloss_hints": [
+        "person",
+        "being",
+        "one",
+        "animate"
+      ],
+      "examples": [
+        "chausij",
+        "noqij",
+        "qumaj"
+      ]
+    },
+    "k": {
+      "modifier": "k",
+      "category": "Instrumental 2",
+      "description": "Tool, means, or projection",
+      "gloss_hints": [
+        "tool",
+        "means",
+        "projection",
+        "instrument"
+      ],
+      "examples": [
+        "lishik",
+        "vizdhik"
+      ]
+    },
+    "l": {
+      "modifier": "l",
+      "category": "Iterated / Habitual / Applicative",
+      "description": "Iterated, habitual, or applicative action or state",
+      "gloss_hints": [
+        "repeated",
+        "habitual",
+        "applicative"
+      ],
+      "examples": [
+        "nakala",
+        "qithala",
+        "sahala",
+        "vizala",
+        "yazala",
+        "zamil",
+        "fadil"
+      ]
+    },
+    "m": {
+      "modifier": "m",
+      "category": "Place / Area",
+      "description": "Location or domain",
+      "gloss_hints": [
+        "place",
+        "area",
+        "location",
+        "domain"
+      ],
+      "examples": [
+        "chaim",
+        "ofim",
+        "ruzim",
+        "reshim",
+        "*jarama"
+      ]
+    },
+    "n": {
+      "modifier": "n",
+      "category": "Diminutive 1",
+      "description": "Small, gentle, or lesser",
+      "gloss_hints": [
+        "small",
+        "little",
+        "gentle",
+        "lesser"
+      ],
+      "examples": [
+        "abrana",
+        "biin",
+        "fremin",
+        "hurana",
+        "lijana",
+        "lisana",
+        "dumin"
+      ]
+    },
+    "r": {
+      "modifier": "r",
+      "category": "Existential / State / Resultative",
+      "description": "Existential state or resultative derivation",
+      "gloss_hints": [
+        "exist",
+        "state",
+        "result"
+      ],
+      "examples": [
+        "unara",
+        "fanar"
+      ]
+    },
+    "s": {
+      "modifier": "s",
+      "category": "Passive",
+      "description": "Undergoer or resultant object",
+      "gloss_hints": [
+        "passive",
+        "undergoer",
+        "resultant"
+      ],
+      "examples": [
+        "lekis",
+        "leksit"
+      ]
+    },
+    "sh": {
+      "modifier": "sh",
+      "category": "Inceptive",
+      "description": "Beginning, emerging, or becoming",
+      "gloss_hints": [
+        "begin",
+        "emerge",
+        "become",
+        "stand up"
+      ],
+      "examples": [
+        "murasha",
+        "qirasha",
+        "veyzish",
+        "zeyasha",
+        "ezlish"
+      ]
+    },
+    "t": {
+      "modifier": "t",
+      "category": "Human",
+      "description": "Person associated with root",
+      "gloss_hints": [
+        "person",
+        "human",
+        "agent",
+        "stranger",
+        "warrior"
+      ],
+      "examples": [
+        "bet",
+        "bit",
+        "leksit",
+        "zamit"
+      ]
+    },
+    "th": {
+      "modifier": "th",
+      "category": "Terminative / Cessative / Telic",
+      "description": "Completion, cessation, or telic endpoint",
+      "gloss_hints": [
+        "end",
+        "cease",
+        "complete",
+        "die"
+      ],
+      "examples": [
+        "uzzulatha"
+      ]
+    },
+    "y": {
+      "modifier": "y",
+      "category": "Adjectival / Qualitative",
+      "description": "Adjectival or qualitative derivation surfacing as -ii",
+      "gloss_hints": [
+        "quality",
+        "-like",
+        "adjective",
+        "adverb"
+      ],
+      "examples": [
+        "ezlii",
+        "ludhii",
+        "fashii"
+      ]
+    },
+    "z": {
+      "modifier": "z",
+      "category": "Augmentative",
+      "description": "Large, intense, or excessive",
+      "gloss_hints": [
+        "very",
+        "intense",
+        "great",
+        "excessive",
+        "too much"
+      ],
+      "examples": [
+        "afiz",
+        "ithaza",
+        "minaza",
+        "shenaza",
+        "shiidhiz",
+        "vaiyiz",
+        "veyzish",
+        "ludhaiz",
+        "omaiz",
+        "ardiz"
+      ]
+    }
+  }
+}

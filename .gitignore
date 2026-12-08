@@ -1,0 +1,17 @@
+# Runtime caches and generated outputs
+.cache/
+output/
+
+# Python / uv environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
