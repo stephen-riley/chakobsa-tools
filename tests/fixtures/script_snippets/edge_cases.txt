@@ -1,0 +1,203 @@
+Dune: Part Two
+Language Translations
+David J. Peterson & Jessie Sams
+Revised 11/20/22
+
+KEY:
+(Title of Associated .mp3 File)
+CHARACTER NAME
+English dialogue as written.
+TRANSLATION
+Official transcription for closed captioning and subtitles.
+PHONETIC
+fo-NE-tik REN-dur-ing
+
+*Literal translation.*
+-------------------------------------------------------------------
+
+INT. PAUL’S ROOM - DAY 39 39
+
+(JESSICA_DUNE_11.mp4)
+JESSICA
+Not now.
+TRANSLATION
+(Please see video.)
+PHONETIC
+(Please see video.)
+
+*(Please see video.)*
+-------------------------------------------------------------------
+
+(HCOMMANDER_DUNE2_3.mp4)
+HARKONNEN COMMANDER
+This will attract a worm!
+TRANSLATION
+N/A
+PHONETIC
+N/A
+
+N/A
+-------------------------------------------------------------------
+
+EXT. SALUSA SECUNDUS - MILITARY SPACEPORT - DAY 55A 55A
+
+(SPRIEST_DUNE_8.mp3), (SPRIEST_DUNE_8_PT1-6.mp3), &
+(SPRIEST_DUNE_8_EXP.mp3)
+SARDAUKAR PRIEST
+(Chanting)
+TRANSLATION
+Ts’om brovüch’on gokhulzhon dzoq’ayh qaldayh gum.
+PHONETIC
+TS’OM bro-vü-ch’on go-khul-zhon dzo-q’ayh qal-dayh guuuuuum.
+-------------------------------------------------------------------
+
+EXT. ROCKY BASIN - NIGHT 132 132
+
+(MFREMEN_DUNE_18.mp3)
+((CCOONNTTIINNUUEEDD))
+DDuunnee LLaanngguuaaggee TTrraannssllaattiioonnss 0099//2277//2200 66..
+113322 CCOONNTTIINNUUEEDD:: 113322
+MALE FREMEN (O.S.)
+They are not of the desert!
+TRANSLATION
+Kaah so is-reshma!
+PHONETIC
+kaah SO is-RESH-ma!
+
+*They (are) not from-desert!*
+-------------------------------------------------------------------
+
+EXT. ARRAKEEN LANDING - TARMAC - DAY 45 45
+
+(DIDAHO_DUNE_8.mp3)
+DUNCAN IDAHO
+Go with them in peace.
+TRANSLATION
+Jila hiyak sa fadla.
+(CONTINUED)
+Dune Language Translations 09/27/20 3.
+45 CONTINUED: 45
+PHONETIC
+JI-la hi-yak sa FAD-la.
+
+*Go with-them in peace.*
+-------------------------------------------------------------------
+
+(STILGAR_DUNE2_170.mp3)
+STILGAR
+Blasphemy! The prophecy has been accomplished! He is the One.
+TRANSLATION
+Dhonaashash! Lefthas-ha ledib! Ho Chausij.
+PHONETIC
+dho-NAA-shash! LEF-thas-ha LE-dib! HO CHAU-sij.
+(CONTINUED)
+Dune: Part Two Language Translations 11/20/22 23.
+17 CONTINUED: (4) 17
+
+*You-blaspheme! Has-been-accomplished (the) prophecy! He (is) the-One.*
+-------------------------------------------------------------------
+
+EXT. STILGAR ASKING PAUL TO CROSS AN ERG XXX XXX*
+
+(CHANI_DUNE2_203.mp3) *
+CHANI *
+He doesn’t know how to cross! Stilgar is going to get him killed. *
+What is he trying to prove? *
+TRANSLATION *
+So ledaaraha yaqala! Qiraashaha Stilgar uzzulluth-ho. Hesshyuuhama *
+gif chaiyi? *
+PHONETIC *
+SO le-DAA-ra-ha YA-qa-la! qi-RAA-sha-ha STIL-gar uz-ZUL-luth-ho. *
+hesh-SHYUU-ha-ma GIF CHAI-yi? *
+*
+*Not knows-how-he to-cross! Is-about-to Stilgar get-him-killed. To-*
+*prove-to-us what? (Expression)*
+-------------------------------------------------------------------
+
+(PAUL_DUNE2_154A.mp3) & (FREMENARMY_DUNE2_155A.mp3)
+PAUL/WHOLE FREMEN ARMY
+LONG LIVE THE FIGHTERS!!!
+TRANSLATION
+E Rudhi Dina, heshidhanii: ne Lisaan al-Gayib. Ruyi dimala ruk a-
+SHIDHGIM. *
+PHONETIC
+e RU-dhi DI-na, HE-shi-dha-nii: ne li-SAAN al-GA-yib. ru-yi DI-ma-la
+ruk a-SHIDH-gim.
+
+*O Hand of-God, witness-me: I (am) Lisan al-Gaib. I-will lead you to-*
+*Paradise.*
+-------------------------------------------------------------------
+
+VOICE COMMANDS ADR ADR
+
+(GROUP_DUNE_27.mp3)
+GROUP
+Come here.
+TRANSLATION
+Khura zikh.
+PHONETIC
+KHU-ra ZIKH.
+
+*Come here.*
+-------------------------------------------------------------------
+
+(GROUP_DUNE_41.mp3)
+GROUP
+Paul Atreides.
+TRANSLATION
+Paul Atreidis.
+PHONETIC
+PAUL a-TRE-i-dis.
+
+*Paul Atreides.*
+-------------------------------------------------------------------
+
+(FREMEN1_DUNE_42.mp3) *
+FREMEN 1 *
+Do you really think he is the Mahdi? *
+(CONTINUED)
+Dune Language Translations 09/27/20 15.
+ADR CONTINUED: (5) ADR
+TRANSLATION *
+Vii minaazashaho vejii ho Mahdi? *
+PHONETIC *
+vii mi-NAA-za-sha-ho ve-JII ho MAH-di? *
+*
+*Do you-think-it truly (that) he (is) the-Mahdi?*
+-------------------------------------------------------------------
+
+(FREMEN1_DUNE_45.mp3) *
+FREMEN 1 *
+I think he may be the chosen one, but he seems too young to lead. *
+TRANSLATION *
+Shi ho Chausij, minaazii, h’is-nata marrasha ho ludhii omaiz dimala.*
+PHONETIC *
+SHI ho CHAU-sij, mi-NAA-zii, his-NA-ta MAR-ra-sha HO lu-DHII o-MAIZ *
+DI-ma-la. *
+*
+*Maybe he (is) (the) Chosen-one, I-believe, however it-seems he (is) *
+*young too-much to-lead.*
+-------------------------------------------------------------------
+
+(FREMEN3_DUNE_44.mp3) *
+FREMEN 3 *
+I’ve heard tell of the Lisan al Ghaib but...could it really be? *
+TRANSLATION *
+Marriiho ahsah Lisan al Gaib, is-nata...ho vejii, vii minaazash? *
+PHONETIC *
+mar-RII-ho AH-sah LI-san al GAIB, is-na-ta...HO ve-JII, vii mi-NAA- *
+zash? *
+*
+*I-have-heard whispers of-Lisan al Khaib, but...he (is) real, do you-*
+*believe?*
+-------------------------------------------------------------------
+
+(HCOMMANDER_DUNE2_8.mp3)
+HARKONNEN COMMANDER
+These rats are afraid to face us--
+TRANSLATION
+N/A
+PHONETIC
+N/A
+
+N/A
