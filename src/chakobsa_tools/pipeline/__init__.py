@@ -22,6 +22,7 @@ from chakobsa_tools.pipeline.orchestrator import (
     TokenInspection,
     inspect_token,
     run_audit,
+    run_audit_and_export,
 )
 
 __all__ = [
@@ -42,4 +43,5 @@ __all__ = [
     "probe_base_roots",
     "probe_wiki_entry",
     "run_audit",
+    "run_audit_and_export",
 ]

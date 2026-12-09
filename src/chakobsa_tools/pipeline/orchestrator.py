@@ -14,6 +14,7 @@ from chakobsa_tools.config import (
     load_ignore_words,
     load_sources_config,
 )
+from chakobsa_tools.exporters import CsvExporter, Exporter
 from chakobsa_tools.models import (
     AttestationRecord,
     AuditRunStats,
@@ -249,6 +250,47 @@ def run_audit(
         script_stats=parsed_stats,
     )
     return entries, attestations, run_stats
+
+
+def run_audit_and_export(
+    output_dir: Path | str,
+    *,
+    exporter: Exporter | None = None,
+    sources_config: SourcesConfig | None = None,
+    ignore_words: IgnoreWordsConfig | None = None,
+    grammar_rules: GrammarRules | None = None,
+    dialogue_urls: Sequence[str] | None = None,
+    offline: bool = False,
+    refresh_cache: bool = False,
+    wiki_client: WikiClient | None = None,
+    cues: Sequence[ScriptCue] | None = None,
+    script_stats: Sequence[ScriptParseStats] | None = None,
+    scrape_results: Sequence[DialogueScrapeResult] | None = None,
+    paradigm_index: WikiParadigmIndex | None = None,
+    base_dir: Path | None = None,
+    use_script_cache: bool = True,
+    allow_probe_cache_miss: bool = False,
+) -> tuple[list[PunchListEntry], list[AttestationRecord], AuditRunStats, list[Path]]:
+    """Run the full audit pipeline and write outputs via a pluggable `Exporter`."""
+    entries, attestations, run_stats = run_audit(
+        sources_config=sources_config,
+        ignore_words=ignore_words,
+        grammar_rules=grammar_rules,
+        dialogue_urls=dialogue_urls,
+        offline=offline,
+        refresh_cache=refresh_cache,
+        wiki_client=wiki_client,
+        cues=cues,
+        script_stats=script_stats,
+        scrape_results=scrape_results,
+        paradigm_index=paradigm_index,
+        base_dir=base_dir,
+        use_script_cache=use_script_cache,
+        allow_probe_cache_miss=allow_probe_cache_miss,
+    )
+    active_exporter: Exporter = exporter if exporter is not None else CsvExporter()
+    written_paths = active_exporter.export(entries, attestations, Path(output_dir))
+    return entries, attestations, run_stats, written_paths
 
 
 def inspect_token(
