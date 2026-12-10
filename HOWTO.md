@@ -44,7 +44,7 @@ Columns appear in a left-to-right reading order for editors:
 
 | File | Purpose |
 | :--- | :--- |
-| **`output/master_punch_list.csv`** | Combines every red-link finding from all five task categories into one spreadsheet, sorted by category and then by how often the word appears (`attestation_count`). Best for searching across everything or tracking overall progress. |
+| **`output/master_todo_list.csv`** | Combines every red-link finding from all five task categories into one spreadsheet, sorted by category and then by how often the word appears (`attestation_count`). Best for searching across everything or tracking overall progress. |
 | **`output/master_attestations.csv`** | Shows every movie script occurrence for every `entry_id`, including `script_id`, `scene`, `cue_id`, `speaker`, `aligned_literal_gloss`, `chakobsa_line`, `phonetic_line`, `literal_line`, `english_line`, and `redlink_source_url`. **Keep this open alongside whichever task file you are working on** so you can read the full context for any `entry_id`. |
 
 ### Task Files (5)

@@ -262,7 +262,7 @@ def run_command(
         typer.Option("--quiet", "-q", help="Suppress live progress updates during the audit run."),
     ] = False,
 ) -> None:
-    """Run the audit pipeline and export master_punch_list.csv + master_attestations.csv."""
+    """Run the audit pipeline and export master_todo_list.csv + master_attestations.csv."""
     console = Console()
     err_console = Console(stderr=True)
     sources_cfg = _load_config_or_exit(config, err_console)
@@ -292,7 +292,7 @@ def run_command(
     summary_table.add_row("Unique non-ignored red tokens", str(stats.unique_red_tokens))
     summary_table.add_row("Seed blue pages", str(stats.seed_blue_pages))
     summary_table.add_row("Harvested paradigm forms", str(stats.harvested_paradigm_forms))
-    summary_table.add_row("Punch-list entries", str(len(entries)))
+    summary_table.add_row("Todo list entries", str(len(entries)))
     summary_table.add_row("Attestation rows", str(len(attestations)))
     summary_table.add_row("Wiki cache hits", str(stats.wiki_cache_hits))
     summary_table.add_row("Wiki cache misses", str(stats.wiki_cache_misses))

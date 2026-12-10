@@ -15,8 +15,8 @@ from typer.testing import CliRunner
 from chakobsa_tools.cli import app
 from chakobsa_tools.exporters import (
     ATTESTATIONS_COLUMNS,
-    PUNCH_LIST_COLUMNS,
     SPLIT_STATUS_SPECS,
+    TODO_LIST_COLUMNS,
     CsvExporter,
     Exporter,
     MediaWikiExporter,
@@ -24,9 +24,9 @@ from chakobsa_tools.exporters import (
 from chakobsa_tools.models import (
     AttestationRecord,
     ClassificationStatus,
-    PunchListEntry,
     ScriptCue,
     ScriptParseStats,
+    TodoListEntry,
 )
 from chakobsa_tools.pipeline import run_audit_and_export
 from chakobsa_tools.scripts.pdf_parser import parse_configured_scripts
@@ -36,7 +36,7 @@ BASE_URL = "https://wiki.languageinvention.com"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WIKI_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "wiki_html"
 
-EXPECTED_PUNCH_LIST_COLUMNS = [
+EXPECTED_TODO_LIST_COLUMNS = [
     "entry_id",
     "status",
     "redlink_titles",
@@ -65,7 +65,7 @@ EXPECTED_SPLIT_FILES = [
     "existing_lemma_inflections.csv",
 ]
 EXPECTED_ALL_EXPORTED_FILES = [
-    "master_punch_list.csv",
+    "master_todo_list.csv",
     "master_attestations.csv",
     *EXPECTED_SPLIT_FILES,
 ]
@@ -230,9 +230,9 @@ def _populate_offline_wiki_cache(wiki_cache_dir: Path, httpx_mock: HTTPXMock) ->
 
 
 def test_exporter_protocol_and_mediawiki_stub(tmp_path: Path) -> None:
-    assert list(PUNCH_LIST_COLUMNS) == EXPECTED_PUNCH_LIST_COLUMNS
+    assert list(TODO_LIST_COLUMNS) == EXPECTED_TODO_LIST_COLUMNS
     assert list(ATTESTATIONS_COLUMNS) == EXPECTED_ATTESTATIONS_COLUMNS
-    assert len(PUNCH_LIST_COLUMNS) == 18
+    assert len(TODO_LIST_COLUMNS) == 18
     assert len(ATTESTATIONS_COLUMNS) == 13
 
     csv_exp = CsvExporter()
@@ -246,7 +246,7 @@ def test_exporter_protocol_and_mediawiki_stub(tmp_path: Path) -> None:
 
 def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path) -> None:
     entries = [
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0002",
             status=ClassificationStatus.MISSING_ROOT,
             lemma="hajaga",
@@ -264,7 +264,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             confidence=0.91234,
             sample_cue_ids=["CUE_2", "CUE_1"],
         ),
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0001",
             status=ClassificationStatus.MISSING_DERIVED_LEMMA,
             lemma="*jaraga",
@@ -284,7 +284,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             confidence=0.875,
             sample_cue_ids=["CHANI_DUNE2_10"],
         ),
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0003",
             status=ClassificationStatus.POS_COLLISION,
             lemma="anzaga",
@@ -300,7 +300,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             confidence=0.8,
             sample_cue_ids=["DEV_91"],
         ),
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0004",
             status=ClassificationStatus.NEEDS_REVIEW,
             lemma="*maraza",
@@ -319,7 +319,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             confidence=0.76,
             sample_cue_ids=["JES_111"],
         ),
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0005",
             status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
             lemma="ekkeri",
@@ -385,7 +385,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
 
     with paths_a[0].open("r", encoding="utf-8", newline="") as fh:
         pl_reader = csv.DictReader(fh)
-        assert pl_reader.fieldnames == EXPECTED_PUNCH_LIST_COLUMNS
+        assert pl_reader.fieldnames == EXPECTED_TODO_LIST_COLUMNS
         pl_rows = list(pl_reader)
 
     with paths_a[1].open("r", encoding="utf-8", newline="") as fh:
@@ -442,7 +442,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
     empty_paths = exporter.export([], [], empty_dir)
     assert [p.name for p in empty_paths] == EXPECTED_ALL_EXPORTED_FILES
     assert empty_paths[0].read_text(encoding="utf-8").strip() == ",".join(
-        EXPECTED_PUNCH_LIST_COLUMNS
+        EXPECTED_TODO_LIST_COLUMNS
     )
     assert empty_paths[1].read_text(encoding="utf-8").strip() == ",".join(
         EXPECTED_ATTESTATIONS_COLUMNS
@@ -454,7 +454,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
 
     # Edge cases: EXISTING_LEMMA_INFLECTION without wiki gloss gets '*', empty stays ''
     edge_entries = [
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0010",
             status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
             lemma="shuna",
@@ -463,7 +463,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             inferred_meaning="to sing",
             meaning_from_wiki=False,
         ),
-        PunchListEntry(
+        TodoListEntry(
             entry_id="CHK-0011",
             status=ClassificationStatus.UNATTESTED_IN_SCRIPTS,
             lemma="qelzzor",
@@ -488,7 +488,7 @@ def test_run_audit_and_export_accepts_custom_exporter(
     class MemoryExporter:
         def export(
             self,
-            entries: Sequence[PunchListEntry],
+            entries: Sequence[TodoListEntry],
             attestations: Sequence[AttestationRecord],
             output_dir: Path,
         ) -> list[Path]:
@@ -650,12 +650,12 @@ def test_cli_run_offline_and_determinism(tmp_path: Path, httpx_mock: HTTPXMock) 
     for fname in EXPECTED_ALL_EXPORTED_FILES:
         assert (out_1 / fname).read_bytes() == (out_2 / fname).read_bytes()
 
-    pl_1 = out_1 / "master_punch_list.csv"
+    pl_1 = out_1 / "master_todo_list.csv"
     att_1 = out_1 / "master_attestations.csv"
 
     with pl_1.open("r", encoding="utf-8", newline="") as fh:
         pl_reader = csv.DictReader(fh)
-        assert pl_reader.fieldnames == EXPECTED_PUNCH_LIST_COLUMNS
+        assert pl_reader.fieldnames == EXPECTED_TODO_LIST_COLUMNS
         pl_rows = list(pl_reader)
 
     with att_1.open("r", encoding="utf-8", newline="") as fh:

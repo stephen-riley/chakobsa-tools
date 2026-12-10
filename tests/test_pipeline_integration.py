@@ -267,7 +267,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     priorities = [STATUS_PRIORITY[e.status] for e in entries]
     assert priorities == sorted(priorities)
 
-    # Referential integrity between PunchListEntry and AttestationRecord
+    # Referential integrity between TodoListEntry and AttestationRecord
     entry_ids = {e.entry_id: e for e in entries}
     for att in attestations:
         assert att.entry_id in entry_ids

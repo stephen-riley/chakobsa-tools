@@ -1,4 +1,4 @@
-"""Deterministic CSV exporter for master_punch_list.csv and master_attestations.csv."""
+"""Deterministic CSV exporter for master_todo_list.csv and master_attestations.csv."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from pathlib import Path
 from chakobsa_tools.models import (
     AttestationRecord,
     ClassificationStatus,
-    PunchListEntry,
+    TodoListEntry,
 )
 
-PUNCH_LIST_COLUMNS: tuple[str, ...] = (
+TODO_LIST_COLUMNS: tuple[str, ...] = (
     "entry_id",
     "status",
     "redlink_titles",
@@ -171,7 +171,7 @@ def _format_lemma(lemma: str, is_reconstructed: bool) -> str:
     return f"*{bare}" if is_reconstructed else bare
 
 
-def _format_meaning(meaning: str, entry: PunchListEntry) -> str:
+def _format_meaning(meaning: str, entry: TodoListEntry) -> str:
     cleaned = meaning.lstrip("*").strip()
     if not cleaned:
         return ""
@@ -221,11 +221,11 @@ def _write_csv_atomic(
 
 
 class CsvExporter:
-    """Writes master_punch_list.csv, master_attestations.csv, and 5 task-focused split CSVs."""
+    """Writes master_todo_list.csv, master_attestations.csv, and 5 task-focused split CSVs."""
 
     def export(
         self,
-        entries: Sequence[PunchListEntry],
+        entries: Sequence[TodoListEntry],
         attestations: Sequence[AttestationRecord],
         output_dir: Path,
     ) -> list[Path]:
@@ -247,7 +247,7 @@ class CsvExporter:
 
         entry_rank: dict[str, int] = {}
         entry_lemma_map: dict[str, str] = {}
-        punch_rows: list[dict[str, str | int]] = []
+        todo_rows: list[dict[str, str | int]] = []
 
         for idx, entry in enumerate(sorted_entries):
             formatted_lemma = _format_lemma(entry.lemma, entry.is_reconstructed)
@@ -256,7 +256,7 @@ class CsvExporter:
             if entry.entry_id not in entry_lemma_map:
                 entry_lemma_map[entry.entry_id] = formatted_lemma
 
-            punch_rows.append(
+            todo_rows.append(
                 {
                     "entry_id": entry.entry_id,
                     "status": entry.status.value,
@@ -311,16 +311,16 @@ class CsvExporter:
             for att in sorted_attestations
         ]
 
-        punch_list_path = resolved_dir / "master_punch_list.csv"
+        todo_list_path = resolved_dir / "master_todo_list.csv"
         attestations_path = resolved_dir / "master_attestations.csv"
-        _write_csv_atomic(punch_list_path, PUNCH_LIST_COLUMNS, punch_rows)
+        _write_csv_atomic(todo_list_path, TODO_LIST_COLUMNS, todo_rows)
         _write_csv_atomic(attestations_path, ATTESTATIONS_COLUMNS, att_rows)
 
-        written_paths: list[Path] = [punch_list_path, attestations_path]
+        written_paths: list[Path] = [todo_list_path, attestations_path]
         for target_status, filename, columns in SPLIT_STATUS_SPECS:
             split_rows = [
                 {col: row[col] for col in columns}
-                for row in punch_rows
+                for row in todo_rows
                 if row["status"] == target_status.value
             ]
             split_path = resolved_dir / filename

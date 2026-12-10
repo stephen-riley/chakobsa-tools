@@ -162,8 +162,8 @@ class AlignedGloss:
 
 
 @dataclass
-class PunchListEntry:
-    """A single deduplicated row in output/master_punch_list.csv."""
+class TodoListEntry:
+    """A single deduplicated row in output/master_todo_list.csv."""
 
     entry_id: str
     status: ClassificationStatus

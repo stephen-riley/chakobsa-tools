@@ -22,11 +22,11 @@ from chakobsa_tools.models import (
     DialogueScrapeResult,
     MorphHypothesis,
     PeeledCandidate,
-    PunchListEntry,
     RootModifierGuess,
     ScriptCue,
     ScriptParseStats,
     SurfaceOccurrence,
+    TodoListEntry,
     WikiEntry,
     WikiParadigmForm,
     WikiPosSection,
@@ -377,7 +377,7 @@ def test_models_and_classification_status() -> None:
         confidence=0.9,
         cue_id=cue1.cue_id,
     )
-    punch = PunchListEntry(
+    todo = TodoListEntry(
         entry_id="CHK-0001",
         status=ClassificationStatus.MISSING_DERIVED_LEMMA,
         lemma="*jaraga",
@@ -412,6 +412,6 @@ def test_models_and_classification_status() -> None:
     assert entry.exists_in_chakobsa is True
     assert hyp.round_trip_verified is True
     assert gloss.cleaned_meaning == "to speak"
-    assert punch.status == ClassificationStatus.MISSING_DERIVED_LEMMA
-    assert att.entry_id == punch.entry_id
+    assert todo.status == ClassificationStatus.MISSING_DERIVED_LEMMA
+    assert att.entry_id == todo.entry_id
     assert rstats.script_stats[0].retained_cues == 95

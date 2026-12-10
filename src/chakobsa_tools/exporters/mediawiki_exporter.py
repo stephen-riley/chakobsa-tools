@@ -5,15 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from chakobsa_tools.models import AttestationRecord, PunchListEntry
+from chakobsa_tools.models import AttestationRecord, TodoListEntry
 
 
 class MediaWikiExporter:
     """Stub exporter reserved for Phase 2 MediaWiki wikitext generation.
 
     Phase 2 Design:
-        1. Emit a MediaWiki-formatted curator punch-list summary page grouping
-           ``PunchListEntry`` records by ``ClassificationStatus`` (``MISSING_ROOT``,
+        1. Emit a MediaWiki-formatted curator todo list summary page grouping
+           ``TodoListEntry`` records by ``ClassificationStatus`` (``MISSING_ROOT``,
            ``MISSING_DERIVED_LEMMA``, ``POS_COLLISION``, ``NEEDS_REVIEW``,
            ``UNATTESTED_IN_SCRIPTS``, ``EXISTING_LEMMA_INFLECTION``), including links
            to suspected base roots and collision pages.
@@ -27,7 +27,7 @@ class MediaWikiExporter:
 
     def export(
         self,
-        entries: Sequence[PunchListEntry],
+        entries: Sequence[TodoListEntry],
         attestations: Sequence[AttestationRecord],
         output_dir: Path,
     ) -> list[Path]:

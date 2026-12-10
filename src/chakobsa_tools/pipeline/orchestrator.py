@@ -22,10 +22,10 @@ from chakobsa_tools.models import (
     DialogueScrapeResult,
     MorphHypothesis,
     PeeledCandidate,
-    PunchListEntry,
     RootModifierGuess,
     ScriptCue,
     ScriptParseStats,
+    TodoListEntry,
     WikiParadigmForm,
 )
 from chakobsa_tools.morphology.affix_peeler import peel_affixes
@@ -82,7 +82,7 @@ class TokenInspection:
     wiki_probes: list[TokenWikiProbeResult] = field(default_factory=list)
     attestations: list[TokenAttestationDetail] = field(default_factory=list)
     inferred_meaning: str = ""
-    proposed_entry: PunchListEntry | None = None
+    proposed_entry: TodoListEntry | None = None
 
 
 def _resolve_configs(
@@ -152,7 +152,7 @@ def run_audit(
     use_script_cache: bool = True,
     allow_probe_cache_miss: bool = False,
     progress_callback: Callable[[str], None] | None = None,
-) -> tuple[list[PunchListEntry], list[AttestationRecord], AuditRunStats]:
+) -> tuple[list[TodoListEntry], list[AttestationRecord], AuditRunStats]:
     """Run the full deterministic Chakobsa audit pipeline and return sorted entries & stats."""
     def _emit(msg: str) -> None:
         if progress_callback is not None:
@@ -238,7 +238,7 @@ def run_audit(
         )
     )
 
-    entries: list[PunchListEntry] = []
+    entries: list[TodoListEntry] = []
     attestations: list[AttestationRecord] = []
     status_counts: dict[str, int] = {}
 
@@ -258,7 +258,7 @@ def run_audit(
             attestations.append(att)
 
     _emit(
-        f"[4/5] Classified {len(entries)} punch-list entries "
+        f"[4/5] Classified {len(entries)} todo list entries "
         f"({len(attestations)} attestations)."
     )
 
@@ -295,7 +295,7 @@ def run_audit_and_export(
     use_script_cache: bool = True,
     allow_probe_cache_miss: bool = False,
     progress_callback: Callable[[str], None] | None = None,
-) -> tuple[list[PunchListEntry], list[AttestationRecord], AuditRunStats, list[Path]]:
+) -> tuple[list[TodoListEntry], list[AttestationRecord], AuditRunStats, list[Path]]:
     """Run the full audit pipeline and write outputs via a pluggable `Exporter`."""
     entries, attestations, run_stats = run_audit(
         sources_config=sources_config,
@@ -376,7 +376,7 @@ def inspect_token(
     attestations: list[TokenAttestationDetail] = []
     hypotheses: list[MorphHypothesis] = []
     root_guesses: list[RootModifierGuess] = []
-    proposed_entry: PunchListEntry | None = None
+    proposed_entry: TodoListEntry | None = None
     inferred_meaning = ""
 
     try:
@@ -437,7 +437,7 @@ def inspect_token(
                     if from_wiki and wiki_entry is not None
                     else aggregate_glosses(aligned_glosses, chosen.pos)[0]
                 )
-                proposed_entry = PunchListEntry(
+                proposed_entry = TodoListEntry(
                     entry_id="INSPECT",
                     status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
                     lemma=chosen.lemma,
@@ -455,7 +455,7 @@ def inspect_token(
                     aligned_glosses, script_pos or matched_form.pos
                 )
                 is_reconstructed = not corpus_index.has_exact(matched_form.lemma)
-                proposed_entry = PunchListEntry(
+                proposed_entry = TodoListEntry(
                     entry_id="INSPECT",
                     status=ClassificationStatus.POS_COLLISION,
                     lemma=f"*{matched_form.lemma}" if is_reconstructed else matched_form.lemma,
@@ -473,7 +473,7 @@ def inspect_token(
             if hypotheses:
                 top_h = hypotheses[0]
                 root_guesses = list(top_h.root_modifier_guesses)
-            proposed_entry = PunchListEntry(
+            proposed_entry = TodoListEntry(
                 entry_id="INSPECT",
                 status=ClassificationStatus.UNATTESTED_IN_SCRIPTS,
                 lemma=norm,
@@ -529,7 +529,7 @@ def inspect_token(
                     from_wiki = bool(sec.definitions and not sec.form_of_target)
                     if from_wiki:
                         inferred_meaning = "; ".join(sec.definitions[:2])
-                    proposed_entry = PunchListEntry(
+                    proposed_entry = TodoListEntry(
                         entry_id="INSPECT",
                         status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
                         lemma=resolved_lemma,
@@ -543,7 +543,7 @@ def inspect_token(
                         sample_cue_ids=sorted({o.cue.cue_id for o in occurrences})[:5],
                     )
                 elif lexical_secs:
-                    proposed_entry = PunchListEntry(
+                    proposed_entry = TodoListEntry(
                         entry_id="INSPECT",
                         status=ClassificationStatus.POS_COLLISION,
                         lemma=display_lemma,
@@ -593,7 +593,7 @@ def inspect_token(
                 else:
                     status = ClassificationStatus.MISSING_ROOT
 
-                proposed_entry = PunchListEntry(
+                proposed_entry = TodoListEntry(
                     entry_id="INSPECT",
                     status=status,
                     lemma=display_lemma,

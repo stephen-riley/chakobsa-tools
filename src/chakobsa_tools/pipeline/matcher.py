@@ -14,8 +14,8 @@ from chakobsa_tools.models import (
     DialogueScrapeResult,
     MorphHypothesis,
     PeeledCandidate,
-    PunchListEntry,
     SurfaceOccurrence,
+    TodoListEntry,
     WikiEntry,
     WikiParadigmForm,
 )
@@ -721,8 +721,8 @@ def classify_redlink_batch(
     allow_probe_cache_miss: bool = False,
     progress_callback: Callable[[str], None] | None = None,
     progress_interval: int = 15,
-) -> tuple[list[tuple[PunchListEntry, list[AttestationRecord]]], dict[str, int], int, int]:
-    """Classify all non-ignored red-linked tokens into PunchListEntry + AttestationRecords."""
+) -> tuple[list[tuple[TodoListEntry, list[AttestationRecord]]], dict[str, int], int, int]:
+    """Classify all non-ignored red-linked tokens into TodoListEntry + AttestationRecords."""
     tokens_by_norm, ignored_by_category, total_red_links = _collect_redlink_tokens(
         scrape_results, ignore_words, rules
     )
@@ -736,7 +736,7 @@ def classify_redlink_batch(
     known_glosses = build_known_gloss_map(paradigm_index)
     cue_cache: dict[str, dict[tuple[int, int], AlignedGloss]] = {}
 
-    results: list[tuple[PunchListEntry, list[AttestationRecord]]] = []
+    results: list[tuple[TodoListEntry, list[AttestationRecord]]] = []
     # Merge buckets for paradigm & probe-resolved existing lemmas by (status, bare_lemma, pos)
     merged_existing: dict[tuple[ClassificationStatus, str, str], dict[str, object]] = {}
     pending_unmatched: list[_PendingUnmatchedToken] = []
@@ -871,7 +871,7 @@ def classify_redlink_batch(
                     aligned_glosses=[],
                 )
             else:
-                entry = PunchListEntry(
+                entry = TodoListEntry(
                     entry_id="",
                     status=ClassificationStatus.UNATTESTED_IN_SCRIPTS,
                     lemma=norm,
@@ -1008,7 +1008,7 @@ def classify_redlink_batch(
                 wiki_poses = ", ".join(sec.pos for sec in lexical_secs)
                 display_lemma = f"*{bare_lemma}" if is_reconstructed else bare_lemma
                 inferred_meaning, _ = aggregate_glosses(all_aligned, pos or lexical_secs[0].pos)
-                entry = PunchListEntry(
+                entry = TodoListEntry(
                     entry_id="",
                     status=ClassificationStatus.POS_COLLISION,
                     lemma=display_lemma,
@@ -1154,7 +1154,7 @@ def classify_redlink_batch(
             else round(mean_align_conf, 4)
         )
 
-        entry = PunchListEntry(
+        entry = TodoListEntry(
             entry_id="",
             status=status,
             lemma=display_lemma,
@@ -1218,7 +1218,7 @@ def classify_redlink_batch(
             inferred_meaning = wiki_gloss
 
         mean_conf = round(sum(confidences) / len(confidences), 4) if confidences else 0.0
-        entry = PunchListEntry(
+        entry = TodoListEntry(
             entry_id="",
             status=status,
             lemma=display_lemma,

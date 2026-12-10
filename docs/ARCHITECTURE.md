@@ -2,14 +2,14 @@
 
 ## 1. Overview & Goals
 
-`chakobsa-tools` is a deterministic, repeatable Python CLI toolset that audits Chakobsa dialogue from *Dune: Part One* and *Dune: Part Two* against `wiki.languageinvention.com` to produce an actionable **punch-list** of undocumented Chakobsa vocabulary.
+`chakobsa-tools` is a deterministic, repeatable Python CLI toolset that audits Chakobsa dialogue from *Dune: Part One* and *Dune: Part Two* against `wiki.languageinvention.com` to produce an actionable **todo list** of undocumented Chakobsa vocabulary.
 
 ### Primary Objectives
 1. **Harvest Red Links from Wiki Dialogue Pages:** Fetch configured dialogue pages on `wiki.languageinvention.com` (starting with `https://wiki.languageinvention.com/Dune:_Part_Two_dialogue`, plus any additional seed URLs) and extract all red-linked (missing) Chakobsa words alongside existing blue-linked entries.
 2. **Leverage Live Wiki Paradigm Tables:** Fetch rendered HTML pages for existing wiki entries so that dynamically Lua-generated declension and conjugation tables are parsed directly from the site, strictly scoped to the `Chakobsa` language section.
 3. **Cross-Reference Official Dialogue Scripts:** Parse `docs/scripts/master_dune1_dialogue.pdf` and `docs/scripts/master_dune2_dialogue.pdf` (Chakobsa lines only) to locate every attestation of each red-linked word along with its English dialogue, Chakobsa transcription, phonetic rendering, and literal word-for-word gloss.
 4. **Deterministic Reverse-Engineering & Root Resolution:** Strip productive pronominal/clitic affixes, de-inflect verbs to their imperfective infinitives and nouns to their nominative singulars (plus adjectives, adverbs, prepositions, particles, and interjections), identify suspected base roots and root modifiers, and verify candidates against `wiki.languageinvention.com` to isolate **truly missing roots** (`MISSING_ROOT`), **missing derived modifier stems** (`MISSING_DERIVED_LEMMA`), **part-of-speech collisions** (`POS_COLLISION`), and **already-documented inflections** (`EXISTING_LEMMA_INFLECTION`).
-5. **Emit Curator-Ready Outputs:** Generate two structured master CSV files (`master_punch_list.csv` and `master_attestations.csv`) plus task-focused split CSVs via a pluggable exporter architecture designed to support a future MediaWiki wikitext generator without touching core pipeline code.
+5. **Emit Curator-Ready Outputs:** Generate two structured master CSV files (`master_todo_list.csv` and `master_attestations.csv`) plus task-focused split CSVs via a pluggable exporter architecture designed to support a future MediaWiki wikitext generator without touching core pipeline code.
 
 ### Non-Goals (Phase 1)
 * No runtime LLM or external AI API calls; the entire pipeline is deterministic and reproducible.
@@ -71,7 +71,7 @@
                                               ▼
                         ┌───────────────────────────────────────────┐
                         │ 8. Exporter Layer (Pluggable)             │
-                        │    - CsvExporter: master_punch_list.csv   │
+                        │    - CsvExporter: master_todo_list.csv    │
                         │                   master_attestations.csv │
                         │    - (Future) MediaWikiExporter           │
                         └───────────────────────────────────────────┘
@@ -127,7 +127,7 @@ chakobsa-tools/
 │       │   └── orchestrator.py      # End-to-end audit runner
 │       └── exporters/
 │           ├── base.py              # Exporter Protocol
-│           ├── csv_exporter.py      # master_punch_list.csv + master_attestations.csv writer
+│           ├── csv_exporter.py      # master_todo_list.csv + master_attestations.csv writer
 │           └── mediawiki_exporter.py# Stub/interface placeholder for Phase 2
 ├── tests/
 │   ├── fixtures/
@@ -140,7 +140,7 @@ chakobsa-tools/
 │   ├── test_gloss_aligner.py
 │   └── test_pipeline_integration.py
 ├── .cache/                          # Git-ignored HTTP HTML cache & parsed PDF cache
-└── output/                          # Generated master_punch_list.csv & master_attestations.csv
+└── output/                          # Generated master_todo_list.csv & master_attestations.csv
 ```
 
 ---
@@ -239,7 +239,7 @@ For any red-linked token that does not match an existing wiki paradigm after aff
 class Exporter(Protocol):
     def export(
         self,
-        entries: Sequence[PunchListEntry],
+        entries: Sequence[TodoListEntry],
         attestations: Sequence[AttestationRecord],
         output_dir: Path,
     ) -> list[Path]: ...
@@ -247,9 +247,9 @@ class Exporter(Protocol):
 
 #### Phase 1 Output: `CsvExporter` (Master Files + Task-Focused Split Files)
 
-1. **`output/master_punch_list.csv`** (master punch list, one row per unique candidate lemma / finding, sorted by priority status → frequency → lemma):
+1. **`output/master_todo_list.csv`** (master todo list, one row per unique candidate lemma / finding, sorted by priority status → frequency → lemma):
    `entry_id`, `status`, `redlink_titles`, `attested_forms`, `lemma`, `pos`, `inferred_meaning`, `suspected_base_root`, `root_modifier`, `morphological_notes`, `is_reconstructed`, `base_root_on_wiki`, `base_root_wiki_gloss`, `collision_wiki_page`, `alternate_hypotheses`, `attestation_count`, `confidence`, `sample_cue_ids`.
-2. **`output/master_attestations.csv`** (one row per script occurrence of every punch-list item):
+2. **`output/master_attestations.csv`** (one row per script occurrence of every todo list item):
    `entry_id`, `lemma`, `surface_token`, `redlink_source_url`, `script_id`, `scene`, `cue_id`, `speaker`, `aligned_literal_gloss`, `chakobsa_line`, `phonetic_line`, `literal_line`, `english_line`.
 3. **Five task-focused split CSVs** (each projected to the columns relevant for that editor workflow):
    - `output/missing_roots.csv` (`MISSING_ROOT`)
@@ -259,7 +259,7 @@ class Exporter(Protocol):
    - `output/existing_lemma_inflections.csv` (`EXISTING_LEMMA_INFLECTION`)
 
 #### Phase 2 Extension Point: `MediaWikiExporter`
-* Implements the same `Exporter` protocol to emit a MediaWiki punch-list page or per-lemma starter wikitext stubs.
+* Implements the same `Exporter` protocol to emit a MediaWiki todo list page or per-lemma starter wikitext stubs.
 
 ---
 
