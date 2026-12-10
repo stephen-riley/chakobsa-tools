@@ -1,6 +1,6 @@
 # Chakobsa Wiki Audit — Editor How-To Guide
 
-This guide explains how to generate the Chakobsa audit spreadsheets, what each output file is for, and what to do with each task file when updating `wiki.languageinvention.com`.
+This guide explains how to generate the Chakobsa audit spreadsheets, what each output file is for, and what to do with each task file when updating the Chakobsa pages at [`wiki.languageinvention.com`](https://wiki.languageinvention.com).
 
 ---
 
