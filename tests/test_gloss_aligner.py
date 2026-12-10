@@ -194,3 +194,36 @@ def test_aggregate_glosses_weights_by_confidence_and_count() -> None:
     meaning, mean_conf = aggregate_glosses(glosses, "Verb")
     assert meaning == "to learn"
     assert mean_conf == pytest.approx(0.815)
+
+
+def test_stilgar_dune2_138_al_gayib_anchor_and_huratha_gloss() -> None:
+    cue = ScriptCue(
+        cue_id="STILGAR_DUNE2_138",
+        script_id="dune2",
+        scene_heading="SIETCH TABR",
+        speaker="STILGAR",
+        translation_lines=[
+            "Ru vaija ho Chausij. Ru Lisaan al-Gayib huratha a-chem jillaha so redhi a-bit."
+        ],
+        phonetic_lines=["..."],
+        literal_gloss=(
+            "Because he (is) the-One. "
+            "Should Lisan al-Gaib find-his-way to-where has-gone no man to-there."
+        ),
+        english_line="Because he's the One.",
+    )
+    known_glosses = {
+        "ru": {"benefactive", "should", "will"},
+        "ho": {"he", "it"},
+        "chausij": {"chosen", "one"},
+        "jillaha": {"go", "move"},
+        "so": {"no", "not"},
+        "redhi": {"man"},
+    }
+    aligned = align_cue(cue, known_glosses=known_glosses)
+    by_surface = {a.surface_token: a for a in aligned}
+    assert by_surface["al-Gayib"].aligned_literal_gloss == "al-Gaib"
+    assert by_surface["huratha"].aligned_literal_gloss == "find-his-way"
+    assert clean_dictionary_gloss(by_surface["huratha"].aligned_literal_gloss, "Verb") == (
+        "to find his way"
+    )

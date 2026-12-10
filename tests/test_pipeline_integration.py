@@ -161,6 +161,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert jaraga.base_root_on_wiki is True
     assert "speak" in jaraga.base_root_wiki_gloss
     assert jaraga.inferred_meaning == "to speak"
+    assert jaraga.meaning_from_wiki is False
     assert jaraga.attested_forms == ["jaraagaha"]
     assert jaraga.attestation_count == 1
 
@@ -172,6 +173,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert hajaga.root_modifier == "-g"
     assert hajaga.base_root_on_wiki is False
     assert hajaga.inferred_meaning == "to learn"
+    assert hajaga.meaning_from_wiki is False
     assert hajaga.attested_forms == ["hajaagaha", "hajaga"]
     assert hajaga.attestation_count == 2
 
@@ -180,6 +182,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert kali.status == ClassificationStatus.MISSING_ROOT
     assert kali.is_reconstructed is True
     assert kali.inferred_meaning == "mother"
+    assert kali.meaning_from_wiki is False
     assert kali.attested_forms == ["kaalik", "kala"]
     assert kali.attestation_count == 2
 
@@ -191,6 +194,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert kalidh.root_modifier == "-dh"
     assert kalidh.base_root_on_wiki is False
     assert kalidh.inferred_meaning == "Reverend Mother"
+    assert kalidh.meaning_from_wiki is False
     assert kalidh.attestation_count == 3
 
     # Checkpoint 5: kalagash -> *kalig (Noun, kal- + -g, MISSING_ROOT, "grandmother")
@@ -201,6 +205,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert kalig.root_modifier == "-g"
     assert kalig.base_root_on_wiki is False
     assert kalig.inferred_meaning == "grandmother"
+    assert kalig.meaning_from_wiki is False
     assert kalig.attested_forms == ["kalagash"]
 
     # Checkpoint 6: kalhaha -> *kalih (Noun, kal- + -h, MISSING_ROOT, "heritage")
@@ -211,6 +216,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert kalih.root_modifier == "-h"
     assert kalih.base_root_on_wiki is False
     assert kalih.inferred_meaning == "heritage"
+    assert kalih.meaning_from_wiki is False
     assert kalih.attested_forms == ["kalhaha"]
 
     # --- 2. Remaining Classification Statuses & Edge Cases ---
@@ -220,6 +226,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert ekkeri.status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
     assert ekkeri.is_reconstructed is False
     assert ekkeri.inferred_meaning == "water"
+    assert ekkeri.meaning_from_wiki is True
     assert "ekkerim" in ekkeri.attested_forms
 
     # EXISTING_LEMMA_INFLECTION via Live Wiki Probe #1 (zeyaashaha -> zeyasha)
@@ -227,6 +234,7 @@ def test_end_to_end_pipeline_gold_standards_statuses_and_offline_replay(
     assert zeyasha.status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
     assert zeyasha.is_reconstructed is False
     assert zeyasha.inferred_meaning == "to fade"
+    assert zeyasha.meaning_from_wiki is True
     assert "zeyaashaha" in zeyasha.attested_forms
 
     # UNATTESTED_IN_SCRIPTS (qelzzor not in PDFs or wiki paradigms)
@@ -400,3 +408,220 @@ def test_inspect_token_gold_standards_and_offline_cache_miss(
         assert any(p.cache_miss for p in insp_off.wiki_probes)
         assert insp_off.proposed_entry is not None
         assert insp_off.proposed_entry.lemma == "*kalig"
+
+
+def test_live_triage_pos_compatibility_dynamic_recheck_and_ignores(
+    tmp_path: Path, httpx_mock: HTTPXMock
+) -> None:
+    hi_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Conjunction">Conjunction</h4></div>'
+        "<ol><li>and</li></ol>"
+    )
+    zihik_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Pronoun">Pronoun</h4></div>'
+        "<ol><li>this</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Declension">Declension</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Declension of zihik</th></tr>'
+        "<tr><th></th><th>Singular</th><th>Plural</th></tr>"
+        "<tr><td>Nominative</td><td>zihik</td><td>zihak</td></tr>"
+        "<tr><td>Accusative</td><td>zihki</td><td>zehka</td></tr>"
+        "</table>"
+    )
+    kaah_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Pronoun">Pronoun</h4></div>'
+        "<ol><li>they</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Declension">Declension</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Declension of kaah</th></tr>'
+        "<tr><th></th><th>Rel. Singular</th><th>Rel. Plural</th></tr>"
+        "<tr><td>Allative</td><td>abit</td><td>abet</td></tr>"
+        "</table>"
+    )
+    omii_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Adjective">Adjective</h4></div>'
+        "<ol><li>heavy</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Declension">Declension</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Declension of omii</th></tr>'
+        "<tr><th></th><th>Positive</th><th>Superlative</th></tr>"
+        "<tr><td>Accusative</td><td>omii</td><td>omaiza</td></tr>"
+        "</table>"
+    )
+    afii_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Adjective">Adjective</h4></div>'
+        "<ol><li>many</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Declension">Declension</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Declension of afii</th></tr>'
+        "<tr><th></th><th>Positive</th><th>Superlative</th></tr>"
+        "<tr><td>Nominative</td><td>afii</td><td>afaiz</td></tr>"
+        "</table>"
+    )
+    heshya_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Verb">Verb</h4></div>'
+        "<ol><li>to see</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Conjugation">Conjugation</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Conjugation of heshya</th></tr>'
+        "<tr><th>Slot</th><th>Standard</th><th>Causative</th></tr>"
+        "<tr><td>Infinitive</td><td>heshya</td><td>hesshyu</td></tr>"
+        "</table>"
+    )
+    anzaga_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Verb">Verb</h4></div>'
+        "<ol><li>to accomplish</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Conjugation">Conjugation</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Conjugation of anzaga</th></tr>'
+        "<tr><th>Slot</th><th>Standard</th><th>Causative</th></tr>"
+        "<tr><td>3SG.PFV</td><td>nazgaha</td><td>nazzugaha</td></tr>"
+        "</table>"
+    )
+    eddemi_html = _wrap_chakobsa_page(
+        '<div class="mw-heading mw-heading4"><h4 id="Noun">Noun</h4></div>'
+        "<ol><li>life</li></ol>"
+        '<div class="mw-heading mw-heading5"><h5 id="Declension">Declension</h5></div>'
+        '<table class="mw-collapsible">'
+        '<tr><th colspan="3">Declension of eddemi</th></tr>'
+        "<tr><th></th><th>Singular</th><th>Plural</th></tr>"
+        "<tr><td>Nominative</td><td>eddemi</td><td>addaami</td></tr>"
+        "<tr><td>Accusative</td><td>eddem</td><td>addaam</td></tr>"
+        "<tr><td>Genitive</td><td>eddema</td><td>addaama</td></tr>"
+        "</table>"
+    )
+
+    dialogue = """
+    <div id="mw-content-text"><div class="mw-parser-output">
+      <div class="sp-line sp-line-translation"><div class="sp-dialogue"><i>
+        <a href="/Hi">hi</a>
+        <a href="/Zihik">zihik</a>
+        <a href="/Kaah">kaah</a>
+        <a href="/Omii">omii</a>
+        <a href="/Afii">afii</a>
+        <a href="/Heshya">heshya</a>
+        <a href="/Anzaga">anzaga</a>
+        <a class="new" href="/index.php?title=Hi&action=edit&redlink=1">hi</a>
+        <a class="new" href="/index.php?title=Zihki&action=edit&redlink=1">zihki</a>
+        <a class="new" href="/index.php?title=A-bit&action=edit&redlink=1">a-bit</a>
+        <a class="new" href="/index.php?title=Omaiza&action=edit&redlink=1">omaiza</a>
+        <a class="new" href="/index.php?title=Heshyakaa&action=edit&redlink=1">heshyakaa</a>
+        <a class="new" href="/index.php?title=Nazgaha&action=edit&redlink=1">nazgaha</a>
+        <a class="new" href="/index.php?title=A-fii&action=edit&redlink=1">a-fii</a>
+        <a class="new" href="/index.php?title=Addaam&action=edit&redlink=1">addaam</a>
+        <a class="new" href="/index.php?title=Eddema&action=edit&redlink=1">eddema</a>
+        <a class="new" href="/index.php?title=Jamsa&action=edit&redlink=1">Jamsa</a>
+        <a class="new" href="/index.php?title=Jamas&action=edit&redlink=1">Jamas</a>
+        <a class="new" href="/index.php?title=Is-Chamas&action=edit&redlink=1">is-Chamas</a>
+        <a class="new" href="/index.php?title=Arraksa&action=edit&redlink=1">Arraksa</a>
+        <a class="new" href="/index.php?title=Kwisats_Haderach&action=edit&redlink=1">
+          Kwisats Haderach
+        </a>
+        <a class="new" href="/index.php?title=Shayi&action=edit&redlink=1">Shayi</a>
+        <a class="new" href="/index.php?title=Reshiiiiii&action=edit&redlink=1">Reshiiiiii</a>
+        <a class="new" href="/index.php?title=VIIIIII&action=edit&redlink=1">VIIIIII</a>
+      </i></div></div>
+    </div></div>
+    """
+
+    pages: dict[str, tuple[int, str]] = {
+        f"{BASE_URL}/Dune:_Part_Two_dialogue": (200, dialogue),
+        f"{BASE_URL}/Hi": (200, hi_html),
+        f"{BASE_URL}/Zihik": (200, zihik_html),
+        f"{BASE_URL}/Kaah": (200, kaah_html),
+        f"{BASE_URL}/Omii": (200, omii_html),
+        f"{BASE_URL}/Afii": (200, afii_html),
+        f"{BASE_URL}/Heshya": (200, heshya_html),
+        f"{BASE_URL}/Anzaga": (200, anzaga_html),
+        f"{BASE_URL}/Eddemi": (200, eddemi_html),
+    }
+
+    def _callback(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url in pages:
+            status, body = pages[url]
+            return httpx.Response(status_code=status, text=body)
+        return httpx.Response(status_code=404, text="Not Found")
+
+    httpx_mock.add_callback(_callback, is_reusable=True, is_optional=True)
+
+    cues = [
+        ScriptCue(
+            cue_id="SYN_1",
+            script_id="synth",
+            scene_heading="TEST",
+            speaker="STILGAR",
+            translation_lines=[
+                "Zihki hi a-bit omaiza heshyakaa nazgaha a-fii addaam eddema."
+            ],
+            phonetic_lines=["..."],
+            literal_gloss=(
+                "this and to-there too-much see-them his-works into-moth lives life."
+            ),
+            english_line="This and there too much see them his works into moth lives life.",
+        ),
+        ScriptCue(
+            cue_id="SYN_2",
+            script_id="synth",
+            scene_heading="TEST",
+            speaker="STILGAR",
+            translation_lines=[
+                "Jamsa Jamas is-Chamas Arraksa Kwisats Haderach Shayi Reshiiiiii VIIIIII."
+            ],
+            phonetic_lines=["..."],
+            literal_gloss=(
+                "Jamis of-Jamis from-Jamis Arrakis Kwisatz Haderach Shai WHOAAAAA YEAAAAAH."
+            ),
+            english_line="Names and cries.",
+        ),
+    ]
+
+    with WikiClient(cache_dir=tmp_path / "cache", requests_per_second=0) as client:
+        entries, _, stats = run_audit(wiki_client=client, cues=cues)
+
+    by_form: dict[str, list] = {}
+    for entry in entries:
+        for form in entry.attested_forms:
+            by_form.setdefault(form, []).append(entry)
+
+    # No false POS collisions for hi, zihki, a-bit, omaiza, heshyakaa
+    for form, expected_lemma in (
+        ("hi", "hi"),
+        ("zihki", "zihik"),
+        ("a-bit", "kaah"),
+        ("omaiza", "omii"),
+        ("heshyakaa", "heshya"),
+    ):
+        assert len(by_form[form]) == 1
+        assert by_form[form][0].status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
+        assert by_form[form][0].lemma == expected_lemma
+
+    # Genuine POS collision for nazgaha ("his-works" Noun vs anzaga Verb)
+    assert by_form["nazgaha"][0].status == ClassificationStatus.POS_COLLISION
+
+    # Hyphenated a-fii must NOT falsely match hyphenless afii Adjective
+    assert by_form["a-fii"][0].status != ClassificationStatus.EXISTING_LEMMA_INFLECTION
+
+    # Phase 3B dynamic paradigm re-check: addaam (Probed before eddema) resolves to eddemi
+    assert by_form["addaam"][0].status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
+    assert by_form["addaam"][0].lemma == "eddemi"
+    assert by_form["eddema"][0].status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
+    assert by_form["eddema"][0].lemma == "eddemi"
+
+    # Newly added ignore words are excluded and tracked by category
+    for ignored_form in (
+        "jamsa",
+        "jamas",
+        "is-chamas",
+        "arraksa",
+        "kwisats",
+        "haderach",
+        "shayi",
+        "reshiiiiii",
+        "viiiiii",
+    ):
+        assert ignored_form not in by_form
+    assert stats.ignored_by_category["proper_nouns"] >= 4
+    assert stats.ignored_by_category["loanwords"] >= 1
+    assert stats.ignored_by_category["non_lexical"] >= 2
+    assert stats.ignored_by_category["phrases"] >= 1

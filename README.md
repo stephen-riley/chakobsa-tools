@@ -1,6 +1,6 @@
 # `chakobsa-tools`
 
-Deterministic, repeatable Python 3.11+ CLI toolset that audits Chakobsa dialogue from *Dune: Part One* and *Dune: Part Two* against `wiki.languageinvention.com` to produce curator-ready vocabulary punch-lists (`output/punch_list.csv` and `output/attestations.csv`).
+Deterministic, repeatable Python 3.11+ CLI toolset that audits Chakobsa dialogue from *Dune: Part One* and *Dune: Part Two* against `wiki.languageinvention.com` to produce curator-ready vocabulary punch-lists (`output/master_punch_list.csv` and `output/master_attestations.csv`).
 
 ## Guarantees
 

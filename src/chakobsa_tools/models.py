@@ -163,7 +163,7 @@ class AlignedGloss:
 
 @dataclass
 class PunchListEntry:
-    """A single deduplicated row in output/punch_list.csv."""
+    """A single deduplicated row in output/master_punch_list.csv."""
 
     entry_id: str
     status: ClassificationStatus
@@ -171,6 +171,7 @@ class PunchListEntry:
     is_reconstructed: bool
     pos: str
     inferred_meaning: str = ""
+    meaning_from_wiki: bool | None = None
     suspected_base_root: str = ""
     root_modifier: str = ""
     base_root_on_wiki: bool = False
@@ -187,7 +188,7 @@ class PunchListEntry:
 
 @dataclass
 class AttestationRecord:
-    """A single script attestation row in output/attestations.csv."""
+    """A single script attestation row in output/master_attestations.csv."""
 
     entry_id: str
     lemma: str

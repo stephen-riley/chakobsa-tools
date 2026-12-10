@@ -811,7 +811,24 @@ def verify_round_trip(
             return True
         return bool(prep and target in prep.forms)
 
-    if pos_norm in {"adjective", "adverb", "pronoun", "particle", "interjection"}:
+    if pos_norm == "adjective":
+        if target == clean_lemma:
+            return True
+        if clean_lemma.endswith("aiz"):
+            return target == f"{clean_lemma}a"
+        if clean_lemma.endswith("ii"):
+            stem = clean_lemma[:-2]
+            forms = {
+                f"{stem}{sfx}"
+                for sfx in ("ii", "iiya", "iir", "iiri", "iiyar", "ai", "aiya", "aiz", "aiza")
+            }
+            for pl_stem in apply_plural_ablaut(stem, resolved):
+                forms.add(f"{pl_stem}aiz")
+                forms.add(f"{pl_stem}aiza")
+            return target in forms
+        return False
+
+    if pos_norm in {"adverb", "pronoun", "particle", "conjunction", "interjection"}:
         return target == clean_lemma
 
     return False

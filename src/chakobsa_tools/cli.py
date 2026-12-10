@@ -69,11 +69,16 @@ def _summarize_wiki_entry(entry: WikiEntry | None, *, cache_miss: bool) -> tuple
 
 def _render_inspection(inspection: TokenInspection, console: Console) -> None:
     entry = inspection.proposed_entry
+    raw_meaning = inspection.inferred_meaning.lstrip("*").strip()
+    if raw_meaning and entry is not None and entry.meaning_from_wiki is False:
+        display_meaning = f"*{raw_meaning}"
+    else:
+        display_meaning = raw_meaning or "-"
     summary_lines = [
         f"[bold]Surface:[/bold] {inspection.surface}",
         f"[bold]Normalized:[/bold] {inspection.normalized}",
         f"[bold]Ignored Category:[/bold] {inspection.ignored_category or 'none'}",
-        f"[bold]Inferred Meaning:[/bold] {inspection.inferred_meaning or '-'}",
+        f"[bold]Inferred Meaning:[/bold] {display_meaning}",
     ]
     if entry is not None:
         summary_lines.extend(
@@ -252,11 +257,19 @@ def run_command(
         Path | None,
         typer.Option("--config", help="Path to sources.toml (default: config/sources.toml)."),
     ] = None,
+    quiet: Annotated[
+        bool,
+        typer.Option("--quiet", "-q", help="Suppress live progress updates during the audit run."),
+    ] = False,
 ) -> None:
-    """Run the full Chakobsa audit pipeline and export punch_list.csv + attestations.csv."""
+    """Run the audit pipeline and export master_punch_list.csv + master_attestations.csv."""
     console = Console()
     err_console = Console(stderr=True)
     sources_cfg = _load_config_or_exit(config, err_console)
+
+    def _report_progress(message: str) -> None:
+        console.print(f"[dim]{message}[/dim]", highlight=False)
+        console.file.flush()
 
     try:
         entries, attestations, stats, written_paths = run_audit_and_export(
@@ -266,6 +279,7 @@ def run_command(
             dialogue_urls=url or None,
             offline=offline,
             refresh_cache=refresh_cache,
+            progress_callback=None if quiet else _report_progress,
         )
     except (CacheMissError, WikiClientError, FileNotFoundError, OSError) as exc:
         err_console.print(f"[red]Audit run failed:[/red] {exc}")

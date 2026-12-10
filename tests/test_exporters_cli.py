@@ -16,6 +16,7 @@ from chakobsa_tools.cli import app
 from chakobsa_tools.exporters import (
     ATTESTATIONS_COLUMNS,
     PUNCH_LIST_COLUMNS,
+    SPLIT_STATUS_SPECS,
     CsvExporter,
     Exporter,
     MediaWikiExporter,
@@ -38,22 +39,35 @@ WIKI_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "wiki_html"
 EXPECTED_PUNCH_LIST_COLUMNS = [
     "entry_id",
     "status",
+    "redlink_titles",
+    "attested_forms",
     "lemma",
-    "is_reconstructed",
     "pos",
     "inferred_meaning",
     "suspected_base_root",
     "root_modifier",
+    "morphological_notes",
+    "is_reconstructed",
     "base_root_on_wiki",
     "base_root_wiki_gloss",
     "collision_wiki_page",
-    "attested_forms",
-    "redlink_titles",
-    "morphological_notes",
     "alternate_hypotheses",
     "attestation_count",
     "confidence",
     "sample_cue_ids",
+]
+
+EXPECTED_SPLIT_FILES = [
+    "missing_roots.csv",
+    "missing_derived_lemmas.csv",
+    "pos_collisions.csv",
+    "needs_review.csv",
+    "existing_lemma_inflections.csv",
+]
+EXPECTED_ALL_EXPORTED_FILES = [
+    "master_punch_list.csv",
+    "master_attestations.csv",
+    *EXPECTED_SPLIT_FILES,
 ]
 
 EXPECTED_ATTESTATIONS_COLUMNS = [
@@ -239,6 +253,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             is_reconstructed=False,
             pos="Verb",
             inferred_meaning="to learn",
+            meaning_from_wiki=False,
             suspected_base_root="haj",
             root_modifier="-g",
             base_root_on_wiki=False,
@@ -256,6 +271,7 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
             is_reconstructed=True,
             pos="Verb",
             inferred_meaning="to speak",
+            meaning_from_wiki=False,
             suspected_base_root="jara",
             root_modifier="-g",
             base_root_on_wiki=True,
@@ -270,11 +286,47 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
         ),
         PunchListEntry(
             entry_id="CHK-0003",
+            status=ClassificationStatus.POS_COLLISION,
+            lemma="anzaga",
+            is_reconstructed=False,
+            pos="Noun",
+            inferred_meaning="work",
+            meaning_from_wiki=False,
+            collision_wiki_page=f"{BASE_URL}/Anzaga",
+            attested_forms=["nazgaha"],
+            redlink_titles=["Nazgaha"],
+            morphological_notes="wiki Anzaga has Verb",
+            attestation_count=1,
+            confidence=0.8,
+            sample_cue_ids=["DEV_91"],
+        ),
+        PunchListEntry(
+            entry_id="CHK-0004",
+            status=ClassificationStatus.NEEDS_REVIEW,
+            lemma="*maraza",
+            is_reconstructed=True,
+            pos="Verb",
+            inferred_meaning="to listen",
+            meaning_from_wiki=False,
+            suspected_base_root="mara",
+            root_modifier="-z",
+            base_root_on_wiki=True,
+            base_root_wiki_gloss="to hear",
+            attested_forms=["marza"],
+            redlink_titles=["Marza"],
+            alternate_hypotheses=["maaraza (Verb, 0.75)"],
+            attestation_count=1,
+            confidence=0.76,
+            sample_cue_ids=["JES_111"],
+        ),
+        PunchListEntry(
+            entry_id="CHK-0005",
             status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
             lemma="ekkeri",
             is_reconstructed=False,
             pos="Noun",
             inferred_meaning="water",
+            meaning_from_wiki=True,
             attested_forms=["ekkerim"],
             redlink_titles=["Ekkerim"],
             attestation_count=1,
@@ -322,8 +374,8 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
     paths_a = exporter.export(entries, attestations, out_a)
     paths_b = exporter.export(list(reversed(entries)), list(reversed(attestations)), out_b)
 
-    assert [p.name for p in paths_a] == ["punch_list.csv", "attestations.csv"]
-    assert [p.name for p in paths_b] == ["punch_list.csv", "attestations.csv"]
+    assert [p.name for p in paths_a] == EXPECTED_ALL_EXPORTED_FILES
+    assert [p.name for p in paths_b] == EXPECTED_ALL_EXPORTED_FILES
 
     for p_a, p_b in zip(paths_a, paths_b, strict=True):
         bytes_a = p_a.read_bytes()
@@ -341,8 +393,26 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
         assert att_reader.fieldnames == EXPECTED_ATTESTATIONS_COLUMNS
         att_rows = list(att_reader)
 
-    assert len(pl_rows) == 3
-    assert [r["entry_id"] for r in pl_rows] == ["CHK-0002", "CHK-0001", "CHK-0003"]
+    assert len(pl_rows) == 5
+    assert [r["entry_id"] for r in pl_rows] == [
+        "CHK-0002",
+        "CHK-0001",
+        "CHK-0003",
+        "CHK-0004",
+        "CHK-0005",
+    ]
+
+    for split_path, (status_val, filename, cols) in zip(
+        paths_a[2:], SPLIT_STATUS_SPECS, strict=True
+    ):
+        assert split_path.name == filename
+        with split_path.open("r", encoding="utf-8", newline="") as fh:
+            split_reader = csv.DictReader(fh)
+            assert split_reader.fieldnames == list(cols)
+            split_rows = list(split_reader)
+        expected_ids = [r["entry_id"] for r in pl_rows if r["status"] == status_val.value]
+        assert [r["entry_id"] for r in split_rows] == expected_ids
+        assert len(split_rows) == 1
 
     pl_by_id = {r["entry_id"]: r for r in pl_rows}
     for row in pl_rows:
@@ -356,6 +426,11 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
     assert pl_by_id["CHK-0001"]["redlink_titles"] == "Jaraagaha; Sahtha reshme noqadhakaa"
     assert pl_by_id["CHK-0001"]["alternate_hypotheses"] == "jar (Noun, 0.35); jaraka (Verb, 0.40)"
     assert pl_by_id["CHK-0001"]["confidence"] == "0.8750"
+    assert pl_by_id["CHK-0001"]["inferred_meaning"] == "*to speak"
+    assert pl_by_id["CHK-0002"]["inferred_meaning"] == "*to learn"
+    assert pl_by_id["CHK-0003"]["inferred_meaning"] == "*work"
+    assert pl_by_id["CHK-0004"]["inferred_meaning"] == "*to listen"
+    assert pl_by_id["CHK-0005"]["inferred_meaning"] == "water"
     assert pl_by_id["CHK-0002"]["attested_forms"] == "hajaagaha; hajaga"
     assert pl_by_id["CHK-0002"]["sample_cue_ids"] == "CUE_1; CUE_2"
 
@@ -365,12 +440,44 @@ def test_csv_exporter_schema_formatting_integrity_and_determinism(tmp_path: Path
 
     empty_dir = tmp_path / "empty"
     empty_paths = exporter.export([], [], empty_dir)
+    assert [p.name for p in empty_paths] == EXPECTED_ALL_EXPORTED_FILES
     assert empty_paths[0].read_text(encoding="utf-8").strip() == ",".join(
         EXPECTED_PUNCH_LIST_COLUMNS
     )
     assert empty_paths[1].read_text(encoding="utf-8").strip() == ",".join(
         EXPECTED_ATTESTATIONS_COLUMNS
     )
+    for split_path, (_status_val, _filename, cols) in zip(
+        empty_paths[2:], SPLIT_STATUS_SPECS, strict=True
+    ):
+        assert split_path.read_text(encoding="utf-8").strip() == ",".join(cols)
+
+    # Edge cases: EXISTING_LEMMA_INFLECTION without wiki gloss gets '*', empty stays ''
+    edge_entries = [
+        PunchListEntry(
+            entry_id="CHK-0010",
+            status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
+            lemma="shuna",
+            is_reconstructed=False,
+            pos="Verb",
+            inferred_meaning="to sing",
+            meaning_from_wiki=False,
+        ),
+        PunchListEntry(
+            entry_id="CHK-0011",
+            status=ClassificationStatus.UNATTESTED_IN_SCRIPTS,
+            lemma="qelzzor",
+            is_reconstructed=False,
+            pos="",
+            inferred_meaning="",
+            meaning_from_wiki=False,
+        ),
+    ]
+    edge_paths = exporter.export(edge_entries, [], tmp_path / "edge")
+    with edge_paths[0].open("r", encoding="utf-8", newline="") as fh:
+        edge_rows = {r["entry_id"]: r for r in csv.DictReader(fh)}
+    assert edge_rows["CHK-0010"]["inferred_meaning"] == "*to sing"
+    assert edge_rows["CHK-0011"]["inferred_meaning"] == ""
 
 
 def test_run_audit_and_export_accepts_custom_exporter(
@@ -530,8 +637,9 @@ def test_cli_run_offline_and_determinism(tmp_path: Path, httpx_mock: HTTPXMock) 
     assert "Chakobsa Audit Summary" in norm_out_1
     assert "Classification Status Breakdown" in norm_out_1
     assert "Ignored Tokens by Category" in norm_out_1
-    assert "punch_list.csv" in norm_out_1
-    assert "attestations.csv" in norm_out_1
+    assert "Exported 7 file(s)" in norm_out_1
+    for fname in EXPECTED_ALL_EXPORTED_FILES:
+        assert (out_1 / fname).is_file()
 
     res_2 = runner.invoke(
         app,
@@ -539,13 +647,11 @@ def test_cli_run_offline_and_determinism(tmp_path: Path, httpx_mock: HTTPXMock) 
     )
     assert res_2.exit_code == 0
 
-    pl_1 = out_1 / "punch_list.csv"
-    att_1 = out_1 / "attestations.csv"
-    pl_2 = out_2 / "punch_list.csv"
-    att_2 = out_2 / "attestations.csv"
+    for fname in EXPECTED_ALL_EXPORTED_FILES:
+        assert (out_1 / fname).read_bytes() == (out_2 / fname).read_bytes()
 
-    assert pl_1.read_bytes() == pl_2.read_bytes()
-    assert att_1.read_bytes() == att_2.read_bytes()
+    pl_1 = out_1 / "master_punch_list.csv"
+    att_1 = out_1 / "master_attestations.csv"
 
     with pl_1.open("r", encoding="utf-8", newline="") as fh:
         pl_reader = csv.DictReader(fh)
@@ -563,8 +669,12 @@ def test_cli_run_offline_and_determinism(tmp_path: Path, httpx_mock: HTTPXMock) 
 
     assert by_lemma["*jaraga"]["status"] == "MISSING_DERIVED_LEMMA"
     assert by_lemma["*jaraga"]["is_reconstructed"] == "true"
+    assert by_lemma["*jaraga"]["inferred_meaning"].startswith("*")
     assert by_lemma["hajaga"]["status"] == "MISSING_ROOT"
     assert by_lemma["hajaga"]["is_reconstructed"] == "false"
+    assert by_lemma["hajaga"]["inferred_meaning"].startswith("*")
+    assert by_lemma["ekkeri"]["status"] == "EXISTING_LEMMA_INFLECTION"
+    assert by_lemma["ekkeri"]["inferred_meaning"] == "water"
     assert any("Sahtha reshme noqadhakaa" in r["redlink_titles"] for r in pl_rows)
 
     pl_ids = {row["entry_id"]: row["lemma"] for row in pl_rows}
@@ -582,3 +692,45 @@ def test_cli_run_offline_and_determinism(tmp_path: Path, httpx_mock: HTTPXMock) 
     )
     assert err_res.exit_code == 1
     assert "Audit run failed:" in err_res.output
+
+
+def test_cli_run_progress_output_and_quiet_flag(
+    tmp_path: Path, httpx_mock: HTTPXMock
+) -> None:
+    runner = CliRunner()
+    wiki_cache_dir = tmp_path / "wiki_cache"
+    _populate_offline_wiki_cache(wiki_cache_dir, httpx_mock)
+    cfg_path = _write_temp_sources_toml(tmp_path, wiki_cache_dir)
+
+    out_verbose = tmp_path / "out_verbose"
+    out_quiet = tmp_path / "out_quiet"
+
+    res_verbose = runner.invoke(
+        app,
+        ["run", "--offline", "--config", str(cfg_path), "--output-dir", str(out_verbose)],
+    )
+    assert res_verbose.exit_code == 0
+    for marker in ("[1/5]", "[2/5]", "[3/5]", "[4/5]", "[5/5]"):
+        assert marker in res_verbose.output
+    assert "Harvested" in res_verbose.output
+    assert "Probed" in res_verbose.output
+
+    res_quiet = runner.invoke(
+        app,
+        [
+            "run",
+            "--offline",
+            "--quiet",
+            "--config",
+            str(cfg_path),
+            "--output-dir",
+            str(out_quiet),
+        ],
+    )
+    assert res_quiet.exit_code == 0
+    for marker in ("[1/5]", "[2/5]", "[3/5]", "[4/5]", "[5/5]"):
+        assert marker not in res_quiet.output
+    assert "Chakobsa Audit Summary" in " ".join(res_quiet.output.split())
+
+    for fname in EXPECTED_ALL_EXPORTED_FILES:
+        assert (out_verbose / fname).read_bytes() == (out_quiet / fname).read_bytes()

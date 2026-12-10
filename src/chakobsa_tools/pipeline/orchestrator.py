@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -151,17 +151,27 @@ def run_audit(
     base_dir: Path | None = None,
     use_script_cache: bool = True,
     allow_probe_cache_miss: bool = False,
+    progress_callback: Callable[[str], None] | None = None,
 ) -> tuple[list[PunchListEntry], list[AttestationRecord], AuditRunStats]:
     """Run the full deterministic Chakobsa audit pipeline and return sorted entries & stats."""
+    def _emit(msg: str) -> None:
+        if progress_callback is not None:
+            progress_callback(msg)
+
     sources_cfg, ignore_cfg, rules = _resolve_configs(
         sources_config, ignore_words, grammar_rules
     )
+    _emit("[1/5] Loading and parsing configured scripts...")
     corpus_index, parsed_stats = _load_corpus(
         sources_cfg=sources_cfg,
         cues=cues,
         script_stats=script_stats,
         base_dir=base_dir,
         use_script_cache=use_script_cache,
+    )
+    _emit(
+        f"[1/5] Loaded {len(corpus_index.cues)} cues "
+        f"({len(corpus_index.primary)} unique surface keys)."
     )
 
     owns_client = wiki_client is None
@@ -182,18 +192,26 @@ def run_audit(
             if dialogue_urls is not None
             else list(sources_cfg.wiki.dialogue_urls)
         )
+        _emit(f"[2/5] Scraping {len(target_urls)} dialogue page(s)...")
         resolved_scrapes = (
             list(scrape_results)
             if scrape_results is not None
             else scrape_configured_dialogue_pages(client, target_urls)
         )
+        _emit(
+            f"[2/5] Found {sum(len(s.red_links) for s in resolved_scrapes)} red links and "
+            f"{len({t for s in resolved_scrapes for t in s.seed_blue_titles})} seed blue pages."
+        )
+        _emit("[3/5] Harvesting seed blue wiki pages and form-of targets...")
         p_idx, seed_blue_count = harvest_dialogue_paradigms(
             client,
             resolved_scrapes,
             form_of_max_depth=sources_cfg.wiki.form_of_max_depth,
             index=paradigm_index,
+            progress_callback=progress_callback,
         )
 
+        _emit("[4/5] Classifying red-linked tokens and probing wiki candidates...")
         classified, ignored_by_category, total_red_links, unique_red_tokens = (
             classify_redlink_batch(
                 resolved_scrapes,
@@ -203,6 +221,7 @@ def run_audit(
                 ignore_cfg,
                 rules,
                 allow_probe_cache_miss=allow_probe_cache_miss or offline,
+                progress_callback=progress_callback,
             )
         )
     finally:
@@ -238,6 +257,11 @@ def run_audit(
             att.lemma = entry.lemma
             attestations.append(att)
 
+    _emit(
+        f"[4/5] Classified {len(entries)} punch-list entries "
+        f"({len(attestations)} attestations)."
+    )
+
     run_stats = AuditRunStats(
         total_red_links=total_red_links,
         unique_red_tokens=unique_red_tokens,
@@ -270,6 +294,7 @@ def run_audit_and_export(
     base_dir: Path | None = None,
     use_script_cache: bool = True,
     allow_probe_cache_miss: bool = False,
+    progress_callback: Callable[[str], None] | None = None,
 ) -> tuple[list[PunchListEntry], list[AttestationRecord], AuditRunStats, list[Path]]:
     """Run the full audit pipeline and write outputs via a pluggable `Exporter`."""
     entries, attestations, run_stats = run_audit(
@@ -287,9 +312,15 @@ def run_audit_and_export(
         base_dir=base_dir,
         use_script_cache=use_script_cache,
         allow_probe_cache_miss=allow_probe_cache_miss,
+        progress_callback=progress_callback,
     )
+    out_path = Path(output_dir)
+    if progress_callback is not None:
+        progress_callback(f"[5/5] Exporting results to {out_path}...")
     active_exporter: Exporter = exporter if exporter is not None else CsvExporter()
-    written_paths = active_exporter.export(entries, attestations, Path(output_dir))
+    written_paths = active_exporter.export(entries, attestations, out_path)
+    if progress_callback is not None:
+        progress_callback(f"[5/5] Exported {len(written_paths)} file(s) to {out_path}.")
     return entries, attestations, run_stats, written_paths
 
 
@@ -400,9 +431,10 @@ def inspect_token(
                     and wiki_entry.pos_sections
                     and wiki_entry.pos_sections[0].definitions
                 )
+                from_wiki = bool(has_wiki_defs and wiki_entry is not None)
                 inferred_meaning = (
                     "; ".join(wiki_entry.pos_sections[0].definitions[:2])
-                    if has_wiki_defs and wiki_entry is not None
+                    if from_wiki and wiki_entry is not None
                     else aggregate_glosses(aligned_glosses, chosen.pos)[0]
                 )
                 proposed_entry = PunchListEntry(
@@ -412,6 +444,7 @@ def inspect_token(
                     is_reconstructed=False,
                     pos=chosen.pos,
                     inferred_meaning=inferred_meaning,
+                    meaning_from_wiki=from_wiki,
                     attested_forms=[norm],
                     attestation_count=len(occurrences),
                     confidence=0.95,
@@ -429,6 +462,7 @@ def inspect_token(
                     is_reconstructed=is_reconstructed,
                     pos=script_pos or matched_form.pos,
                     inferred_meaning=inferred_meaning,
+                    meaning_from_wiki=False,
                     collision_wiki_page=matched_form.source_url,
                     attested_forms=[norm],
                     attestation_count=len(occurrences),
@@ -445,6 +479,7 @@ def inspect_token(
                 lemma=norm,
                 is_reconstructed=False,
                 pos="",
+                meaning_from_wiki=False,
                 attestation_count=0,
                 confidence=0.0,
             )
@@ -491,7 +526,8 @@ def inspect_token(
                         if sec.form_of_target
                         else lemma_entry.canonical_lemma
                     )
-                    if sec.definitions and not sec.form_of_target:
+                    from_wiki = bool(sec.definitions and not sec.form_of_target)
+                    if from_wiki:
                         inferred_meaning = "; ".join(sec.definitions[:2])
                     proposed_entry = PunchListEntry(
                         entry_id="INSPECT",
@@ -500,6 +536,7 @@ def inspect_token(
                         is_reconstructed=False,
                         pos=sec.pos,
                         inferred_meaning=inferred_meaning,
+                        meaning_from_wiki=from_wiki,
                         attested_forms=[norm],
                         attestation_count=len(occurrences),
                         confidence=max(top_h.score if top_h else 0.0, 0.85),
@@ -513,6 +550,7 @@ def inspect_token(
                         is_reconstructed=is_reconstructed,
                         pos=pos or lexical_secs[0].pos,
                         inferred_meaning=inferred_meaning,
+                        meaning_from_wiki=False,
                         collision_wiki_page=lemma_entry.source_url,
                         attested_forms=[norm],
                         attestation_count=len(occurrences),
@@ -562,6 +600,7 @@ def inspect_token(
                     is_reconstructed=is_reconstructed,
                     pos=pos,
                     inferred_meaning=inferred_meaning,
+                    meaning_from_wiki=False,
                     suspected_base_root=suspected_root,
                     root_modifier=root_mod,
                     base_root_on_wiki=base_on_wiki,

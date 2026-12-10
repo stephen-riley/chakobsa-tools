@@ -3,12 +3,16 @@
 
 proper_nouns = [
     "arrakis",
+    "arraksa",
     "atreidis",
+    "chamas",
     "chani",
     "duncan",
     "feyd",
     "harkonnen",
+    "jamas",
     "jamis",
+    "jamsa",
     "jeske",
     "kynes",
     "liiyet",
@@ -30,6 +34,8 @@ loanwords = [
     "gaib",
     "gayib",
     "ghaib",
+    "haderach",
+    "haderak",
     "huluud",
     "khaderach",
     "kwisats",
@@ -43,6 +49,7 @@ loanwords = [
     "sayyadina",
     "shai",
     "shaya",
+    "shayi",
     "sich",
     "sietch",
     "sihaya",
@@ -51,9 +58,13 @@ loanwords = [
 non_lexical = [
     "hann",
     "he",
+    "reshiiiiii",
+    "viiiiii",
 ]
 
 phrases = [
+    "kwisats haderach",
+    "kwisats haderak",
     "lisaan al-gayib",
     "lisan al gaib",
     "mwad dib",

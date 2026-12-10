@@ -605,3 +605,60 @@ def test_homography_subordinator_and_other_pos_disambiguation() -> None:
     assert verify_round_trip("shuna", "Verb", ["PASS.PFV.3SG"], "shunnasha") is True
     assert verify_round_trip("zamit", "Noun", ["ABL.PL"], "iz-zaamat") is True
     assert verify_round_trip("shuna", "Verb", ["STD.PFV.IMP"], "shunna") is False
+
+
+def test_live_triage_morphology_regressions() -> None:
+    # Short-vowel syncopated verbs rank ahead of vowel-restored/long-vowel homographs
+    sahthimi_hyps = analyze_token("sahthimi", gloss_hint="We-have-done", clause_pos=0)
+    assert sahthimi_hyps[0].lemma == "sahatha"
+    assert sahthimi_hyps[0].pos == "Verb"
+
+    qith_hyps = analyze_token("qithlas'ha", gloss_hint="It-was-written", clause_pos=0)
+    assert qith_hyps[0].lemma == "qithala"
+    assert qith_hyps[0].pos == "Verb"
+
+    marza_hyps = analyze_token("marza", gloss_hint="Listen", clause_pos=0)
+    assert marza_hyps[0].lemma == "maraza"
+    assert marza_hyps[0].pos == "Verb"
+
+    # 5-phoneme V-initial stems like eddem do not over-collapse into illegal *eddmi
+    eddemash_hyps = analyze_token("eddemash", gloss_hint="life-your", clause_pos=1)
+    assert all(h.lemma != "eddmi" for h in eddemash_hyps)
+    assert eddemash_hyps[0].lemma == "eddemi"
+    assert eddemash_hyps[0].pos == "Noun"
+
+    eddemii_hyps = analyze_token("eddemii", gloss_hint="my-life", clause_pos=2)
+    assert all(h.lemma != "eddmi" for h in eddemii_hyps)
+    assert eddemii_hyps[0].lemma == "eddemi"
+    assert eddemii_hyps[0].pos == "Noun"
+
+    # 4-phoneme V-initial epenthesis (ukir/uker -> ukri) still works
+    assert any(h.lemma == "ukri" and h.pos == "Noun" for h in analyze_token("ukir"))
+    assert any(h.lemma == "ukri" and h.pos == "Noun" for h in analyze_token("uker"))
+
+    # Verbal clauses with "it-occurred" do not boost Noun POSS:3SG over Verb
+    vannaha_hyps = analyze_token("vannaha", gloss_hint="it-occurred", clause_pos=5)
+    assert vannaha_hyps[0].pos == "Verb"
+    assert vannaha_hyps[0].lemma in {"vana", "vannaha"}
+
+    # Inflected -ii adjectives round-trip verify and rank as Adjective
+    assert verify_round_trip("omii", "Adjective", ["ADJ.SUP.ACC"], "omaiza") is True
+    assert verify_round_trip("birsii", "Adjective", ["ADJ.GEN"], "birsiiya") is True
+    assert verify_round_trip("vahii", "Adjective", ["ADJ.SUP.ACC"], "vaahaiza") is True
+    assert verify_round_trip("hi", "Conjunction", ["CONJ"], "hi") is True
+
+    omaiza_hyps = analyze_token("omaiza", gloss_hint="too-much", clause_pos=1)
+    assert omaiza_hyps[0].lemma == "omii"
+    assert omaiza_hyps[0].pos == "Adjective"
+
+    birsiiya_hyps = analyze_token("birsiiya", gloss_hint="own", clause_pos=3)
+    assert birsiiya_hyps[0].lemma == "birsii"
+    assert birsiiya_hyps[0].pos == "Adjective"
+
+    vaahaiza_hyps = analyze_token("vaahaiza", gloss_hint="biggest", clause_pos=0)
+    assert vaahaiza_hyps[0].pos == "Adjective"
+    assert any(h.lemma == "vahii" and h.pos == "Adjective" for h in vaahaiza_hyps)
+
+    hi_hyps = analyze_token("hi", gloss_hint="and", clause_pos=2)
+    assert hi_hyps[0].lemma == "hi"
+    assert hi_hyps[0].pos == "Conjunction"

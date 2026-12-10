@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from chakobsa_tools.config import GrammarRules, IgnoreWordsConfig
@@ -161,6 +161,7 @@ def harvest_dialogue_paradigms(
     *,
     form_of_max_depth: int | None = None,
     index: WikiParadigmIndex | None = None,
+    progress_callback: Callable[[str], None] | None = None,
 ) -> tuple[WikiParadigmIndex, int]:
     """Harvest all seed blue pages and recursive form-of targets from dialogue scrapes."""
     seed_titles: list[str] = []
@@ -177,6 +178,7 @@ def harvest_dialogue_paradigms(
         seed_titles,
         form_of_max_depth=form_of_max_depth,
         index=index,
+        progress_callback=progress_callback,
     )
     return paradigm_index, len(seed_titles)
 
@@ -216,6 +218,9 @@ def probe_wiki_entry(
     return entry, False
 
 
+_OBLIQUE_HYPHEN_PREFIXES = ("a-", "un-", "um-", "is-", "iz-", "ish-")
+
+
 def match_paradigm_index(
     token: str,
     paradigm_index: WikiParadigmIndex,
@@ -228,6 +233,20 @@ def match_paradigm_index(
 
     for peeled in peel_affixes(norm, rules):
         matches = paradigm_index.lookup(peeled.stem)
+        if (
+            peeled.tier == 0
+            and peeled.stem.startswith(_OBLIQUE_HYPHEN_PREFIXES)
+            and peeled.stem not in paradigm_index.primary
+        ):
+            matches = [
+                form
+                for form in matches
+                if form.normalized == peeled.stem
+                or any(
+                    c in form.grammatical_slot.lower()
+                    for c in ("allative", "locative", "ablative")
+                )
+            ]
         compatible = [
             form
             for form in matches
@@ -240,11 +259,15 @@ def match_paradigm_index(
 
 
 def _pos_compatible(wiki_pos: str, script_pos: str | None) -> bool:
-    if script_pos is None:
+    if script_pos is None or wiki_pos == script_pos:
         return True
-    if wiki_pos == script_pos:
+    if {wiki_pos, script_pos} <= {"Adjective", "Adverb"}:
         return True
-    return {wiki_pos, script_pos} <= {"Adjective", "Adverb"}
+    if {wiki_pos, script_pos} <= {"Conjunction", "Particle"}:
+        return True
+    if {wiki_pos, script_pos} <= {"Noun", "Proper noun"}:
+        return True
+    return wiki_pos == "Pronoun" and script_pos == "Noun"
 
 
 def _lookup_corpus_occurrences(norm: str, corpus_index: CorpusIndex) -> list[SurfaceOccurrence]:
@@ -277,7 +300,7 @@ def infer_script_pos(
         if not hyps:
             continue
         top = hyps[0]
-        if len(hyps) == 1 or (top.score - hyps[1].score) >= 0.05:
+        if top.score >= 0.65 and (len(hyps) == 1 or (top.score - hyps[1].score) >= 0.05):
             votes[top.pos] = votes.get(top.pos, 0.0) + top.score
 
     if not votes:
@@ -437,15 +460,16 @@ def analyze_occurrences(
     best_rep: dict[tuple[str, str], MorphHypothesis] = {}
 
     for occ, aligned in zip(occurrences, aligned_glosses, strict=True):
+        occ_token = occ.normalized or norm
         raw_hyps = analyze_token(
-            norm,
+            occ_token,
             gloss_hint=aligned.aligned_literal_gloss,
             clause_pos=occ.position_in_clause,
             preceding_token=occ.preceding_token,
             rules=rules,
         )
         adj_hyps = _contextually_adjust_hypotheses(
-            norm, occ, aligned, raw_hyps, corpus_index, paradigm_index, cue_cache
+            occ_token, occ, aligned, raw_hyps, corpus_index, paradigm_index, cue_cache
         )
         for hyp in adj_hyps:
             key = (hyp.lemma, hyp.pos)
@@ -695,12 +719,19 @@ def classify_redlink_batch(
     rules: GrammarRules,
     *,
     allow_probe_cache_miss: bool = False,
+    progress_callback: Callable[[str], None] | None = None,
+    progress_interval: int = 15,
 ) -> tuple[list[tuple[PunchListEntry, list[AttestationRecord]]], dict[str, int], int, int]:
     """Classify all non-ignored red-linked tokens into PunchListEntry + AttestationRecords."""
     tokens_by_norm, ignored_by_category, total_red_links = _collect_redlink_tokens(
         scrape_results, ignore_words, rules
     )
     unique_red_tokens = len(tokens_by_norm)
+    if progress_callback is not None:
+        progress_callback(
+            f"  Collected {unique_red_tokens} unique non-ignored red tokens "
+            f"({total_red_links} total red links, {sum(ignored_by_category.values())} ignored)"
+        )
 
     known_glosses = build_known_gloss_map(paradigm_index)
     cue_cache: dict[str, dict[tuple[int, int], AlignedGloss]] = {}
@@ -758,6 +789,59 @@ def classify_redlink_batch(
         rt_list: list[RedLinkToken] = bucket["redlink_tokens"]  # type: ignore[assignment]
         rt_list.extend(redlink_tokens)
 
+    def _record_paradigm_hit(
+        *,
+        norm_token: str,
+        matched_forms: Sequence[WikiParadigmForm],
+        occurrences: Sequence[SurfaceOccurrence],
+        aligned_glosses: Sequence[AlignedGloss],
+        redlink_tokens: Sequence[RedLinkToken],
+    ) -> None:
+        script_pos = infer_script_pos(occurrences, aligned_glosses, paradigm_index, rules)
+        compatible_forms = [
+            f for f in matched_forms if _pos_compatible(f.pos, script_pos)
+        ]
+        if compatible_forms:
+            chosen = compatible_forms[0]
+            note = (
+                f"{norm_token}: matched wiki {chosen.lemma} "
+                f"({chosen.pos}, {chosen.grammatical_slot})"
+            )
+            _add_merged_hit(
+                status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
+                bare_lemma=chosen.lemma,
+                pos=chosen.pos,
+                is_reconstructed=False,
+                collision_page="",
+                attested_form=norm_token,
+                redlink_tokens=redlink_tokens,
+                note=note,
+                confidence=0.95,
+                occurrences=occurrences,
+                aligned_glosses=aligned_glosses,
+            )
+        else:
+            chosen = matched_forms[0]
+            collision_url = chosen.source_url or build_page_url(client.base_url, chosen.lemma)
+            is_reconstructed = not corpus_index.has_exact(chosen.lemma)
+            note = (
+                f"{norm_token}: wiki has {chosen.lemma} as {chosen.pos} "
+                f"({chosen.grammatical_slot}), script suggests {script_pos}"
+            )
+            _add_merged_hit(
+                status=ClassificationStatus.POS_COLLISION,
+                bare_lemma=chosen.lemma,
+                pos=script_pos or chosen.pos,
+                is_reconstructed=is_reconstructed,
+                collision_page=collision_url,
+                attested_form=norm_token,
+                redlink_tokens=redlink_tokens,
+                note=note,
+                confidence=0.80,
+                occurrences=occurrences,
+                aligned_glosses=aligned_glosses,
+            )
+
     # Phase 1: Match against CorpusIndex & harvested WikiParadigmIndex
     for norm in sorted(tokens_by_norm):
         rt_list = tokens_by_norm[norm]
@@ -793,6 +877,7 @@ def classify_redlink_batch(
                     lemma=norm,
                     is_reconstructed=False,
                     pos="",
+                    meaning_from_wiki=False,
                     redlink_titles=sorted({rt.redlink_title for rt in rt_list}),
                     morphological_notes=(
                         "Red link not found in parsed Dune 1/2 scripts or wiki paradigms"
@@ -804,50 +889,14 @@ def classify_redlink_batch(
             continue
 
         if paradigm_hit is not None:
-            peeled, matched_forms = paradigm_hit
-            script_pos = infer_script_pos(occurrences, aligned_glosses, paradigm_index, rules)
-            compatible_forms = [
-                f for f in matched_forms if _pos_compatible(f.pos, script_pos)
-            ]
-            if compatible_forms:
-                chosen = compatible_forms[0]
-                note = (
-                    f"{norm}: matched wiki {chosen.lemma} ({chosen.pos}, {chosen.grammatical_slot})"
-                )
-                _add_merged_hit(
-                    status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
-                    bare_lemma=chosen.lemma,
-                    pos=chosen.pos,
-                    is_reconstructed=False,
-                    collision_page="",
-                    attested_form=norm,
-                    redlink_tokens=rt_list,
-                    note=note,
-                    confidence=0.95,
-                    occurrences=occurrences,
-                    aligned_glosses=aligned_glosses,
-                )
-            else:
-                chosen = matched_forms[0]
-                collision_url = chosen.source_url or build_page_url(client.base_url, chosen.lemma)
-                is_reconstructed = not corpus_index.has_exact(chosen.lemma)
-                note = (
-                    f"{norm}: wiki has {chosen.lemma} as {chosen.pos} "
-                    f"({chosen.grammatical_slot}), script suggests {script_pos}"
-                )
-                _add_merged_hit(
-                    status=ClassificationStatus.POS_COLLISION,
-                    bare_lemma=chosen.lemma,
-                    pos=script_pos or chosen.pos,
-                    is_reconstructed=is_reconstructed,
-                    collision_page=collision_url,
-                    attested_form=norm,
-                    redlink_tokens=rt_list,
-                    note=note,
-                    confidence=0.80,
-                    occurrences=occurrences,
-                    aligned_glosses=aligned_glosses,
-                )
+            _peeled, matched_forms = paradigm_hit
+            _record_paradigm_hit(
+                norm_token=norm,
+                matched_forms=matched_forms,
+                occurrences=occurrences,
+                aligned_glosses=aligned_glosses,
+                redlink_tokens=rt_list,
+            )
             continue
 
         hyps = analyze_occurrences(
@@ -887,8 +936,15 @@ def classify_redlink_batch(
             group_key = (item.norm, "")
         grouped_unmatched.setdefault(group_key, []).append(item)
 
-    # Phase 3: Live Wiki Probe #1 (Candidate Lemma) & Probe #2 (Base Root) per group
-    for (bare_lemma, pos), group_items in sorted(grouped_unmatched.items()):
+    # Phase 3A: Live Wiki Probe #1 (Candidate Lemma) per group
+    sorted_groups = sorted(grouped_unmatched.items())
+    if progress_callback is not None:
+        progress_callback(
+            f"  Matched {len(merged_existing)} existing lemma bucket(s); "
+            f"probing {len(sorted_groups)} unmatched candidate group(s)..."
+        )
+    unresolved_after_probe1: list[tuple[str, str, list[_PendingUnmatchedToken]]] = []
+    for group_idx, ((bare_lemma, pos), group_items) in enumerate(sorted_groups, start=1):
         all_occurrences: list[SurfaceOccurrence] = []
         all_aligned: list[AlignedGloss] = []
         all_redlink_tokens: list[RedLinkToken] = []
@@ -896,6 +952,138 @@ def classify_redlink_batch(
         redlink_titles: set[str] = set()
         notes: list[str] = []
         top_scores: list[float] = []
+
+        for item in group_items:
+            attested_forms.add(item.norm)
+            redlink_titles.update(rt.redlink_title for rt in item.redlink_tokens)
+            all_occurrences.extend(item.occurrences)
+            all_aligned.extend(item.aligned_glosses)
+            all_redlink_tokens.extend(item.redlink_tokens)
+            if item.hypotheses:
+                top_h = item.hypotheses[0]
+                top_scores.append(top_h.score)
+                notes.append(_format_morph_note(top_h))
+            else:
+                top_scores.append(0.0)
+                notes.append(f"{item.norm}: no round-trip morphological match")
+
+        is_reconstructed = not corpus_index.has_exact(bare_lemma)
+        group_top_score = round(sum(top_scores) / len(top_scores), 4) if top_scores else 0.0
+
+        # Live Wiki Probe #1: Candidate Lemma
+        lemma_entry, _ = probe_wiki_entry(
+            client,
+            bare_lemma,
+            paradigm_index,
+            allow_cache_miss=allow_probe_cache_miss,
+            follow_form_of=True,
+        )
+        resolved_in_probe1 = False
+        if lemma_entry is not None and lemma_entry.exists_in_chakobsa:
+            lexical_secs = [sec for sec in lemma_entry.pos_sections if sec.pos in LEXICAL_POS]
+            compat_secs = [sec for sec in lexical_secs if _pos_compatible(sec.pos, pos or None)]
+            if compat_secs:
+                sec = compat_secs[0]
+                resolved_lemma = (
+                    normalize_key(sec.form_of_target)
+                    if sec.form_of_target
+                    else lemma_entry.canonical_lemma
+                )
+                for item in group_items:
+                    _add_merged_hit(
+                        status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
+                        bare_lemma=resolved_lemma,
+                        pos=sec.pos,
+                        is_reconstructed=False,
+                        collision_page="",
+                        attested_form=item.norm,
+                        redlink_tokens=item.redlink_tokens,
+                        note=f"{item.norm}: resolved via wiki probe on {lemma_entry.title}",
+                        confidence=max(group_top_score, 0.85),
+                        occurrences=item.occurrences,
+                        aligned_glosses=item.aligned_glosses,
+                    )
+                resolved_in_probe1 = True
+            elif lexical_secs:
+                wiki_poses = ", ".join(sec.pos for sec in lexical_secs)
+                display_lemma = f"*{bare_lemma}" if is_reconstructed else bare_lemma
+                inferred_meaning, _ = aggregate_glosses(all_aligned, pos or lexical_secs[0].pos)
+                entry = PunchListEntry(
+                    entry_id="",
+                    status=ClassificationStatus.POS_COLLISION,
+                    lemma=display_lemma,
+                    is_reconstructed=is_reconstructed,
+                    pos=pos or lexical_secs[0].pos,
+                    inferred_meaning=inferred_meaning,
+                    meaning_from_wiki=False,
+                    collision_wiki_page=lemma_entry.source_url,
+                    attested_forms=sorted(attested_forms),
+                    redlink_titles=sorted(redlink_titles),
+                    morphological_notes="; ".join(notes)
+                    + f"; wiki {lemma_entry.title} has POS: {wiki_poses}",
+                    attestation_count=len(all_occurrences),
+                    confidence=group_top_score,
+                    sample_cue_ids=sorted({occ.cue.cue_id for occ in all_occurrences})[:5],
+                )
+                atts = _build_attestation_records(
+                    entry_id="",
+                    lemma=display_lemma,
+                    redlink_tokens=all_redlink_tokens,
+                    occurrences=all_occurrences,
+                    aligned_glosses=all_aligned,
+                )
+                results.append((entry, atts))
+                resolved_in_probe1 = True
+
+        if not resolved_in_probe1:
+            unresolved_after_probe1.append((bare_lemma, pos, group_items))
+
+        if progress_callback is not None and (
+            group_idx % progress_interval == 0 or group_idx == len(sorted_groups)
+        ):
+            progress_callback(
+                f"  Probed {group_idx}/{len(sorted_groups)} candidate groups "
+                f"(latest: {bare_lemma}, cache hits: {client.cache_hits}, "
+                f"network: {client.network_requests})"
+            )
+
+    # Phase 3B: Re-check unresolved tokens against dynamically harvested wiki paradigms
+    remaining_groups: list[tuple[str, str, list[_PendingUnmatchedToken]]] = []
+    for bare_lemma, pos, group_items in unresolved_after_probe1:
+        still_unmatched: list[_PendingUnmatchedToken] = []
+        for item in group_items:
+            dyn_hit = match_paradigm_index(item.norm, paradigm_index, rules)
+            if (
+                dyn_hit is None
+                and item.occurrences
+                and item.occurrences[0].normalized != item.norm
+            ):
+                dyn_hit = match_paradigm_index(
+                    item.occurrences[0].normalized, paradigm_index, rules
+                )
+            if dyn_hit is not None:
+                _peeled, matched_forms = dyn_hit
+                _record_paradigm_hit(
+                    norm_token=item.norm,
+                    matched_forms=matched_forms,
+                    occurrences=item.occurrences,
+                    aligned_glosses=item.aligned_glosses,
+                    redlink_tokens=item.redlink_tokens,
+                )
+            else:
+                still_unmatched.append(item)
+        if still_unmatched:
+            remaining_groups.append((bare_lemma, pos, still_unmatched))
+
+    # Phase 3C: Live Wiki Probe #2 (Suspected Base Root) & emit remaining entries
+    for rem_idx, (bare_lemma, pos, group_items) in enumerate(remaining_groups, start=1):
+        all_occurrences = []
+        all_aligned = []
+        all_redlink_tokens = []
+        attested_forms = set()
+        redlink_titles = set()
+        notes = []
+        top_scores = []
         alt_hyp_map: dict[tuple[str, str], float] = {}
         any_verified = False
 
@@ -924,78 +1112,15 @@ def classify_redlink_batch(
             sum(g.confidence for g in all_aligned) / len(all_aligned) if all_aligned else 0.0
         )
 
-        # Live Wiki Probe #1: Candidate Lemma
-        lemma_entry, _ = probe_wiki_entry(
-            client,
-            bare_lemma,
-            paradigm_index,
-            allow_cache_miss=allow_probe_cache_miss,
-            follow_form_of=True,
-        )
-        if lemma_entry is not None and lemma_entry.exists_in_chakobsa:
-            lexical_secs = [sec for sec in lemma_entry.pos_sections if sec.pos in LEXICAL_POS]
-            compat_secs = [sec for sec in lexical_secs if _pos_compatible(sec.pos, pos or None)]
-            if compat_secs:
-                sec = compat_secs[0]
-                resolved_lemma = (
-                    normalize_key(sec.form_of_target)
-                    if sec.form_of_target
-                    else lemma_entry.canonical_lemma
-                )
-                for item in group_items:
-                    _add_merged_hit(
-                        status=ClassificationStatus.EXISTING_LEMMA_INFLECTION,
-                        bare_lemma=resolved_lemma,
-                        pos=sec.pos,
-                        is_reconstructed=False,
-                        collision_page="",
-                        attested_form=item.norm,
-                        redlink_tokens=item.redlink_tokens,
-                        note=f"{item.norm}: resolved via wiki probe on {lemma_entry.title}",
-                        confidence=max(group_top_score, 0.85),
-                        occurrences=item.occurrences,
-                        aligned_glosses=item.aligned_glosses,
-                    )
-                continue
-
-            if lexical_secs:
-                wiki_poses = ", ".join(sec.pos for sec in lexical_secs)
-                display_lemma = f"*{bare_lemma}" if is_reconstructed else bare_lemma
-                inferred_meaning, _ = aggregate_glosses(all_aligned, pos or lexical_secs[0].pos)
-                entry = PunchListEntry(
-                    entry_id="",
-                    status=ClassificationStatus.POS_COLLISION,
-                    lemma=display_lemma,
-                    is_reconstructed=is_reconstructed,
-                    pos=pos or lexical_secs[0].pos,
-                    inferred_meaning=inferred_meaning,
-                    collision_wiki_page=lemma_entry.source_url,
-                    attested_forms=sorted(attested_forms),
-                    redlink_titles=sorted(redlink_titles),
-                    morphological_notes="; ".join(notes)
-                    + f"; wiki {lemma_entry.title} has POS: {wiki_poses}",
-                    attestation_count=len(all_occurrences),
-                    confidence=group_top_score,
-                    sample_cue_ids=sorted({occ.cue.cue_id for occ in all_occurrences})[:5],
-                )
-                atts = _build_attestation_records(
-                    entry_id="",
-                    lemma=display_lemma,
-                    redlink_tokens=all_redlink_tokens,
-                    occurrences=all_occurrences,
-                    aligned_glosses=all_aligned,
-                )
-                results.append((entry, atts))
-                continue
-
-        # Live Wiki Probe #2: Suspected Base Root
-        suspected_base_root, root_modifier, base_on_wiki, base_root_gloss, _ = probe_base_roots(
-            client,
-            bare_lemma,
-            pos,
-            paradigm_index,
-            rules,
-            allow_cache_miss=allow_probe_cache_miss,
+        suspected_base_root, root_modifier, base_on_wiki, base_root_gloss, _ = (
+            probe_base_roots(
+                client,
+                bare_lemma,
+                pos,
+                paradigm_index,
+                rules,
+                allow_cache_miss=allow_probe_cache_miss,
+            )
         )
 
         # Ambiguity / Low-Confidence Guard
@@ -1036,6 +1161,7 @@ def classify_redlink_batch(
             is_reconstructed=is_reconstructed,
             pos=pos,
             inferred_meaning=inferred_meaning,
+            meaning_from_wiki=False,
             suspected_base_root=suspected_base_root,
             root_modifier=root_modifier,
             base_root_on_wiki=base_on_wiki,
@@ -1057,6 +1183,15 @@ def classify_redlink_batch(
         )
         results.append((entry, atts))
 
+        if progress_callback is not None and (
+            rem_idx % progress_interval == 0 or rem_idx == len(remaining_groups)
+        ):
+            progress_callback(
+                f"  Checked roots for {rem_idx}/{len(remaining_groups)} remaining group(s) "
+                f"(latest: {bare_lemma}, cache hits: {client.cache_hits}, "
+                f"network: {client.network_requests})"
+            )
+
     # Materialize merged paradigm & probe-resolved entries
     for bucket in merged_existing.values():
         status: ClassificationStatus = bucket["status"]  # type: ignore[assignment]
@@ -1076,7 +1211,10 @@ def classify_redlink_batch(
         wiki_entry = paradigm_index.get_entry(bare_lemma)
         wiki_gloss = _extract_wiki_gloss_summary(wiki_entry) if wiki_entry else ""
         inferred_meaning, _ = aggregate_glosses(aligned_glosses, pos)
-        if status == ClassificationStatus.EXISTING_LEMMA_INFLECTION and wiki_gloss:
+        from_wiki = bool(
+            status == ClassificationStatus.EXISTING_LEMMA_INFLECTION and wiki_gloss
+        )
+        if from_wiki:
             inferred_meaning = wiki_gloss
 
         mean_conf = round(sum(confidences) / len(confidences), 4) if confidences else 0.0
@@ -1087,6 +1225,7 @@ def classify_redlink_batch(
             is_reconstructed=is_reconstructed,
             pos=pos,
             inferred_meaning=inferred_meaning,
+            meaning_from_wiki=from_wiki,
             collision_wiki_page=collision_page,
             attested_forms=sorted(attested_forms),
             redlink_titles=sorted(redlink_titles),

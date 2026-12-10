@@ -69,8 +69,30 @@ _PROPER_NAME_PAIRS: tuple[tuple[frozenset[str], frozenset[str]], ...] = (
     (frozenset({"huluud", "hulud"}), frozenset({"hulud", "huluud", "shai-hulud"})),
     (frozenset({"lisaan", "lisan"}), frozenset({"lisan", "lisaan"})),
     (
-        frozenset({"gaib", "gayib", "ghaib", "khaib"}),
-        frozenset({"gaib", "gayib", "ghaib", "khaib"}),
+        frozenset(
+            {
+                "gaib",
+                "gayib",
+                "ghaib",
+                "khaib",
+                "al-gaib",
+                "al-gayib",
+                "al-ghaib",
+                "al-khaib",
+            }
+        ),
+        frozenset(
+            {
+                "gaib",
+                "gayib",
+                "ghaib",
+                "khaib",
+                "al-gaib",
+                "al-gayib",
+                "al-ghaib",
+                "al-khaib",
+            }
+        ),
     ),
     (frozenset({"mwaddib", "mwad", "muad'dib"}), frozenset({"muad'dib", "desert-mouse"})),
     (frozenset({"sayyadina"}), frozenset({"sayyadina"})),
@@ -448,6 +470,7 @@ def _pair_anchor_bonus(
     known_glosses: Mapping[str, set[str]] | None,
 ) -> float:
     ch_parts = [normalize_key(p) for p in ch_surface.split() if p]
+    ch_name_parts = [normalize_key(p) for p in re.split(r"[\s\-]+", ch_surface) if p]
     ch_norm = normalize_key(ch_surface)
     gl_norm = normalize_key(gl_surface)
     gl_word_list = _split_gloss_words(gl_surface)
@@ -467,7 +490,7 @@ def _pair_anchor_bonus(
             bonus += 1.5
 
     # 2. Proper-name / exact-token identity
-    if _is_proper_name_match(ch_norm, gl_norm, ch_parts, gl_word_list):
+    if _is_proper_name_match(ch_norm, gl_norm, ch_name_parts, gl_word_list):
         bonus += 1.6
 
     # 3. Closed-class function word anchors

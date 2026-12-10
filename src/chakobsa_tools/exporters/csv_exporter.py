@@ -1,4 +1,4 @@
-"""Deterministic CSV exporter for punch_list.csv and attestations.csv."""
+"""Deterministic CSV exporter for master_punch_list.csv and master_attestations.csv."""
 
 from __future__ import annotations
 
@@ -17,18 +17,18 @@ from chakobsa_tools.models import (
 PUNCH_LIST_COLUMNS: tuple[str, ...] = (
     "entry_id",
     "status",
+    "redlink_titles",
+    "attested_forms",
     "lemma",
-    "is_reconstructed",
     "pos",
     "inferred_meaning",
     "suspected_base_root",
     "root_modifier",
+    "morphological_notes",
+    "is_reconstructed",
     "base_root_on_wiki",
     "base_root_wiki_gloss",
     "collision_wiki_page",
-    "attested_forms",
-    "redlink_titles",
-    "morphological_notes",
     "alternate_hypotheses",
     "attestation_count",
     "confidence",
@@ -51,6 +51,105 @@ ATTESTATIONS_COLUMNS: tuple[str, ...] = (
     "english_line",
 )
 
+SPLIT_STATUS_SPECS: tuple[tuple[ClassificationStatus, str, tuple[str, ...]], ...] = (
+    (
+        ClassificationStatus.MISSING_ROOT,
+        "missing_roots.csv",
+        (
+            "entry_id",
+            "redlink_titles",
+            "attested_forms",
+            "lemma",
+            "is_reconstructed",
+            "pos",
+            "inferred_meaning",
+            "suspected_base_root",
+            "root_modifier",
+            "morphological_notes",
+            "alternate_hypotheses",
+            "attestation_count",
+            "confidence",
+            "sample_cue_ids",
+        ),
+    ),
+    (
+        ClassificationStatus.MISSING_DERIVED_LEMMA,
+        "missing_derived_lemmas.csv",
+        (
+            "entry_id",
+            "redlink_titles",
+            "attested_forms",
+            "lemma",
+            "is_reconstructed",
+            "pos",
+            "inferred_meaning",
+            "suspected_base_root",
+            "root_modifier",
+            "base_root_wiki_gloss",
+            "morphological_notes",
+            "alternate_hypotheses",
+            "attestation_count",
+            "confidence",
+            "sample_cue_ids",
+        ),
+    ),
+    (
+        ClassificationStatus.POS_COLLISION,
+        "pos_collisions.csv",
+        (
+            "entry_id",
+            "redlink_titles",
+            "attested_forms",
+            "lemma",
+            "pos",
+            "inferred_meaning",
+            "collision_wiki_page",
+            "morphological_notes",
+            "is_reconstructed",
+            "attestation_count",
+            "confidence",
+            "sample_cue_ids",
+        ),
+    ),
+    (
+        ClassificationStatus.NEEDS_REVIEW,
+        "needs_review.csv",
+        (
+            "entry_id",
+            "redlink_titles",
+            "attested_forms",
+            "lemma",
+            "pos",
+            "inferred_meaning",
+            "alternate_hypotheses",
+            "suspected_base_root",
+            "root_modifier",
+            "base_root_on_wiki",
+            "base_root_wiki_gloss",
+            "morphological_notes",
+            "is_reconstructed",
+            "attestation_count",
+            "confidence",
+            "sample_cue_ids",
+        ),
+    ),
+    (
+        ClassificationStatus.EXISTING_LEMMA_INFLECTION,
+        "existing_lemma_inflections.csv",
+        (
+            "entry_id",
+            "redlink_titles",
+            "attested_forms",
+            "lemma",
+            "pos",
+            "inferred_meaning",
+            "morphological_notes",
+            "attestation_count",
+            "sample_cue_ids",
+        ),
+    ),
+)
+
 _STATUS_ORDER: dict[ClassificationStatus, int] = {
     ClassificationStatus.MISSING_ROOT: 0,
     ClassificationStatus.MISSING_DERIVED_LEMMA: 1,
@@ -70,6 +169,18 @@ def _format_lemma(lemma: str, is_reconstructed: bool) -> str:
     if not bare:
         return ""
     return f"*{bare}" if is_reconstructed else bare
+
+
+def _format_meaning(meaning: str, entry: PunchListEntry) -> str:
+    cleaned = meaning.lstrip("*").strip()
+    if not cleaned:
+        return ""
+    from_wiki = (
+        entry.meaning_from_wiki
+        if entry.meaning_from_wiki is not None
+        else entry.status == ClassificationStatus.EXISTING_LEMMA_INFLECTION
+    )
+    return cleaned if from_wiki else f"*{cleaned}"
 
 
 def _format_multi_value(values: Sequence[str]) -> str:
@@ -110,7 +221,7 @@ def _write_csv_atomic(
 
 
 class CsvExporter:
-    """Writes deterministic, UTF-8 LF-delimited punch_list.csv and attestations.csv files."""
+    """Writes master_punch_list.csv, master_attestations.csv, and 5 task-focused split CSVs."""
 
     def export(
         self,
@@ -118,7 +229,7 @@ class CsvExporter:
         attestations: Sequence[AttestationRecord],
         output_dir: Path,
     ) -> list[Path]:
-        """Serialize sorted entries and attestations to `output_dir` and return both paths."""
+        """Serialize master and split CSV outputs to `output_dir` and return all paths."""
         resolved_dir = Path(output_dir)
         resolved_dir.mkdir(parents=True, exist_ok=True)
 
@@ -149,18 +260,18 @@ class CsvExporter:
                 {
                     "entry_id": entry.entry_id,
                     "status": entry.status.value,
+                    "redlink_titles": _format_multi_value(entry.redlink_titles),
+                    "attested_forms": _format_multi_value(entry.attested_forms),
                     "lemma": formatted_lemma,
-                    "is_reconstructed": _format_bool(entry.is_reconstructed),
                     "pos": entry.pos,
-                    "inferred_meaning": entry.inferred_meaning,
+                    "inferred_meaning": _format_meaning(entry.inferred_meaning, entry),
                     "suspected_base_root": entry.suspected_base_root,
                     "root_modifier": entry.root_modifier,
+                    "morphological_notes": entry.morphological_notes,
+                    "is_reconstructed": _format_bool(entry.is_reconstructed),
                     "base_root_on_wiki": _format_bool(entry.base_root_on_wiki),
                     "base_root_wiki_gloss": entry.base_root_wiki_gloss,
                     "collision_wiki_page": entry.collision_wiki_page,
-                    "attested_forms": _format_multi_value(entry.attested_forms),
-                    "redlink_titles": _format_multi_value(entry.redlink_titles),
-                    "morphological_notes": entry.morphological_notes,
                     "alternate_hypotheses": _format_multi_value(entry.alternate_hypotheses),
                     "attestation_count": entry.attestation_count,
                     "confidence": _format_confidence(entry.confidence),
@@ -200,8 +311,20 @@ class CsvExporter:
             for att in sorted_attestations
         ]
 
-        punch_list_path = resolved_dir / "punch_list.csv"
-        attestations_path = resolved_dir / "attestations.csv"
+        punch_list_path = resolved_dir / "master_punch_list.csv"
+        attestations_path = resolved_dir / "master_attestations.csv"
         _write_csv_atomic(punch_list_path, PUNCH_LIST_COLUMNS, punch_rows)
         _write_csv_atomic(attestations_path, ATTESTATIONS_COLUMNS, att_rows)
-        return [punch_list_path, attestations_path]
+
+        written_paths: list[Path] = [punch_list_path, attestations_path]
+        for target_status, filename, columns in SPLIT_STATUS_SPECS:
+            split_rows = [
+                {col: row[col] for col in columns}
+                for row in punch_rows
+                if row["status"] == target_status.value
+            ]
+            split_path = resolved_dir / filename
+            _write_csv_atomic(split_path, columns, split_rows)
+            written_paths.append(split_path)
+
+        return written_paths

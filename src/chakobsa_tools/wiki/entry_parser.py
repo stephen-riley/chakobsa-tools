@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -630,6 +630,8 @@ def harvest_entries(
     *,
     form_of_max_depth: int | None = None,
     index: WikiParadigmIndex | None = None,
+    progress_callback: Callable[[str], None] | None = None,
+    progress_interval: int = 15,
 ) -> WikiParadigmIndex:
     """Harvest seed wiki entries and recursively follow form-of links up to max depth."""
     paradigm_index = index if index is not None else WikiParadigmIndex()
@@ -647,6 +649,7 @@ def harvest_entries(
             visited.add(key)
             queue.append((clean, 0))
 
+    processed = 0
     while queue:
         title, depth = queue.popleft()
         entry = fetch_and_parse_entry(client, title)
@@ -659,5 +662,15 @@ def harvest_entries(
                 if clean_target and target_key not in visited:
                     visited.add(target_key)
                     queue.append((clean_target, depth + 1))
+
+        processed += 1
+        if progress_callback is not None and (
+            processed % progress_interval == 0 or not queue
+        ):
+            progress_callback(
+                f"  Harvested {processed}/{processed + len(queue)} wiki pages "
+                f"({paradigm_index.total_forms} paradigm forms, "
+                f"cache hits: {client.cache_hits}, network: {client.network_requests})"
+            )
 
     return paradigm_index

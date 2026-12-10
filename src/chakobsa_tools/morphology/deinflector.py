@@ -22,7 +22,7 @@ from chakobsa_tools.scripts.tokenizer import normalize_key
 _CASE_PREFIX_TO_CASE = {"LOC": "loc", "ALL": "all", "ABL": "abl"}
 _BASE_CASE_FOR_OBLIQUE = {"loc": "nom", "all": "acc", "abl": "gen"}
 _SUBORDINATORS = frozenset({"sish", "wa", "hu"})
-_PARTICLES = frozenset({"sish", "wa", "hu", "so", "hi", "e"})
+_PARTICLES = frozenset({"sish", "wa", "hu", "so", "e"})
 
 _SHORT_TO_LONG_VOWELS: dict[str, tuple[str, ...]] = {
     "a": ("aa",),
@@ -74,7 +74,17 @@ _ADJECTIVES_ENDING_IN_LY = frozenset(
     }
 )
 
-_POSS_GLOSS_WORDS: dict[str, tuple[str, ...]] = {
+_NOUN_POSS_GLOSS_WORDS: dict[str, tuple[str, ...]] = {
+    "POSS:1SG": ("my",),
+    "POSS:2SG": ("your",),
+    "POSS:3SG": ("his", "her", "its"),
+    "POSS:1PL": ("our",),
+    "POSS:2_3PL": ("their", "your"),
+    "POSS:REL_SG": ("who", "which", "that"),
+    "POSS:REL_PL": ("who", "which", "that"),
+}
+
+_PREP_POSS_GLOSS_WORDS: dict[str, tuple[str, ...]] = {
     "POSS:1SG": ("my", "i"),
     "POSS:2SG": ("your", "you"),
     "POSS:3SG": ("his", "her", "its", "he", "she", "it"),
@@ -359,7 +369,7 @@ def _reverse_plural_ablaut(root_pl: str, rules: GrammarRules) -> list[str]:
     # Reverse V-initial cluster ablaut: V C1 (ai|e) C2 -> V C1 C2 (ukairi/uker -> ukr)
     if (
         v_idx == 0
-        and len(phonemes) >= 4
+        and len(phonemes) == 4
         and phonemes[-2] in {"ai", "e"}
         and is_consonant_phoneme(phonemes[-3], rules)
         and is_consonant_phoneme(phonemes[-1], rules)
@@ -476,14 +486,21 @@ def deinflect_verb_stem(
         if not any(is_vowel_phoneme(p, resolved) for p in phons[:-2]):
             continue
 
-        bases = [base_raw, *_lengthen_stressed_vowel(base_raw, resolved)]
+        bases = [
+            (base_raw, False),
+            *((b, True) for b in _lengthen_stressed_vowel(base_raw, resolved)),
+        ]
         for orig_c1, orig_m in _deassimilate_cluster(surf_c1, surf_c2, resolved):
             if orig_m not in modifiers:
                 continue
             deassim = (orig_c1, orig_m) != (surf_c1, surf_c2)
-            for base in bases:
+            for base, changed_v in bases:
                 lemma = f"{base}{orig_c1}a{orig_m}a"
-                note = f"modified -{orig_m} syncopated" + (" deassimilated" if deassim else "")
+                note = f"modified -{orig_m} syncopated"
+                if deassim:
+                    note += " deassimilated"
+                if changed_v:
+                    note += " vowel-restored"
                 raw_candidates.append((lemma, slot_tag, note))
 
     verified: list[tuple[str, list[str], str]] = []
@@ -610,7 +627,7 @@ def deinflect_noun_stem(
             # V-initial epenthesis reversal (ukir -> ukri, uker -> ukri)
             if (
                 is_vowel_phoneme(phons[0], resolved)
-                and len(phons) >= 4
+                and len(phons) == 4
                 and is_consonant_phoneme(phons[-3], resolved)
                 and is_consonant_phoneme(phons[-1], resolved)
             ):
@@ -710,17 +727,60 @@ def deinflect_other_pos(
                 if norm in forms:
                     results.append((norm, "Pronoun", [f"PRON:{person.upper()}"], "independent"))
 
-        # 3. Subordinators and particles
+        # 3. Subordinators, particles, and conjunctions
+        if not has_poss_or_obj and norm == "hi":
+            results.append(("hi", "Conjunction", ["CONJ"], "known conjunction"))
         if not has_poss_or_obj and norm in _PARTICLES:
             results.append((norm, "Particle", ["PART"], "known particle/subordinator"))
 
-        # 4. -aiz augmentative / comparative adjectives (ludhaiz, omaiz)
+        # 4. -aiz augmentative / comparative / inflected -ii adjectives
         if not has_poss_or_obj and len(phons) >= 4 and phons[-2:] == ["ai", "z"]:
             bare_phons = phons[:-2]
             if is_consonant_phoneme(bare_phons[-1], resolved) and any(
                 is_vowel_phoneme(p, resolved) for p in bare_phons
             ):
                 results.append((norm, "Adjective", ["ADJ.AUG"], "-aiz augmentative"))
+
+        if not has_poss_or_obj and len(phons) >= 5 and phons[-3:] == ["ai", "z", "a"]:
+            bare_phons = phons[:-3]
+            if is_consonant_phoneme(bare_phons[-1], resolved) and any(
+                is_vowel_phoneme(p, resolved) for p in bare_phons
+            ):
+                bare = "".join(bare_phons)
+                results.append((f"{bare}ii", "Adjective", ["ADJ.SUP.ACC"], "-aiza superlative"))
+                for sg_bare in _reverse_plural_ablaut(bare, resolved):
+                    results.append(
+                        (f"{sg_bare}ii", "Adjective", ["ADJ.SUP.ACC"], "-aiza superlative")
+                    )
+
+        if not has_poss_or_obj and len(phons) >= 5 and phons[-3:] == ["ii", "y", "a"]:
+            bare_phons = phons[:-3]
+            if is_consonant_phoneme(bare_phons[-1], resolved) and any(
+                is_vowel_phoneme(p, resolved) for p in bare_phons
+            ):
+                bare = "".join(bare_phons)
+                results.append((f"{bare}ii", "Adjective", ["ADJ.GEN"], "-iiya genitive adjective"))
+
+        if not has_poss_or_obj and (
+            (len(phons) >= 4 and phons[-2:] == ["ii", "r"])
+            or (len(phons) >= 5 and phons[-3:] == ["ii", "r", "i"])
+            or (len(phons) >= 6 and phons[-4:] == ["ii", "y", "a", "r"])
+        ):
+            eq_cut = (
+                2
+                if phons[-2:] == ["ii", "r"]
+                else (3 if phons[-3:] == ["ii", "r", "i"] else 4)
+            )
+            bare_phons = phons[:-eq_cut]
+            if (
+                bare_phons
+                and is_consonant_phoneme(bare_phons[-1], resolved)
+                and any(is_vowel_phoneme(p, resolved) for p in bare_phons)
+            ):
+                bare = "".join(bare_phons)
+                results.append(
+                    (f"{bare}ii", "Adjective", ["ADJ.EQ"], "-iir equative adjective")
+                )
 
         # 5. -ii qualitative adjectives / adverbs (ezlii, ludhii, fashii)
         if not has_poss_or_obj and len(phons) >= 3 and phons[-1] == "ii":
@@ -829,8 +889,16 @@ def _canonical_shape_adjustment(lemma: str, pos: str, rules: GrammarRules) -> fl
         # Class 1 noun: ...i
         if phons and phons[-1] == "i":
             vowel_count = sum(1 for p in phons if is_vowel_phoneme(p, rules))
-            # Penalize 3+ syllable Class 1 stems (e.g. *kalagi, *jaraagahi)
-            if vowel_count >= 3:
+            is_v_geminate = (
+                vowel_count == 3
+                and len(phons) >= 5
+                and is_vowel_phoneme(phons[0], rules)
+                and phons[1] == phons[2]
+                and is_consonant_phoneme(phons[1], rules)
+            )
+            # Penalize 3+ syllable Class 1 stems (e.g. *kalagi, *jaraagahi),
+            # except V-initial geminated roots like ekkeri / eddemi.
+            if vowel_count >= 3 and not is_v_geminate:
                 return -0.08
             # Penalize C-initial stems with heavy medial cluster (e.g. *kalhi, *fadli, *vashthi)
             if (
@@ -845,7 +913,7 @@ def _canonical_shape_adjustment(lemma: str, pos: str, rules: GrammarRules) -> fl
 
     if pos in {"Adjective", "Adverb"}:
         return 0.04
-    if pos in {"Preposition", "Pronoun", "Particle"}:
+    if pos in {"Preposition", "Pronoun", "Particle", "Conjunction"}:
         return 0.10
     return 0.0
 
@@ -906,7 +974,7 @@ def _score_hypothesis(
         score += 0.03
     elif "deassimilated" in note or "doubly-modified" in note or "epenthesis" in note:
         score += 0.01
-    elif "ablaut" in note or "syncopated" in note or "degeminated" in note:
+    elif "plural ablaut" in note or "syncopated" in note or "degeminated" in note:
         score += 0.02
 
     # Syntactic cues
@@ -926,7 +994,8 @@ def _score_hypothesis(
 
     if g_tokens:
         # Match peeled possessive / object / case tags against gloss words
-        affix_words_map = {**_POSS_GLOSS_WORDS, **_OBJ_GLOSS_WORDS, **_CASE_GLOSS_WORDS}
+        poss_map = _PREP_POSS_GLOSS_WORDS if pos == "Preposition" else _NOUN_POSS_GLOSS_WORDS
+        affix_words_map = {**poss_map, **_OBJ_GLOSS_WORDS, **_CASE_GLOSS_WORDS}
         affix_matched = any(
             tag in affix_words_map and any(w in g_tokens for w in affix_words_map[tag])
             for tag in peeled.morph_tags
@@ -965,6 +1034,10 @@ def _score_hypothesis(
         is_noun_gloss = any(
             w in g_tokens for w in ("the", "a", "an", "my", "your", "his", "her", "our", "their")
         )
+        has_explicit_poss = any(
+            w in g_tokens for w in ("my", "your", "his", "her", "its", "our", "their")
+        )
+        has_poss_tag = any(t.startswith("POSS:") for t in morph_tags)
 
         if is_verb_gloss and not is_noun_gloss:
             if pos == "Verb":
@@ -973,7 +1046,7 @@ def _score_hypothesis(
                 score -= 0.05
         elif is_noun_gloss and not is_verb_gloss and not affix_matched:
             if pos == "Noun":
-                score += 0.04
+                score += -0.04 if (has_explicit_poss and not has_poss_tag) else 0.04
             elif pos == "Verb":
                 score -= 0.05
 
@@ -984,8 +1057,11 @@ def _score_hypothesis(
             elif pos == "Verb":
                 score -= 0.05
         elif pos in {"Adjective", "Adverb"} and not is_verb_gloss and not is_noun_gloss:
-            if any(w in g_tokens for w in ("very", "too", "more", "most")) and lemma.endswith(
-                "aiz"
+            is_sup_cue = any(w in g_tokens for w in ("very", "too", "more", "most")) or any(
+                w.endswith("est") and len(w) >= 5 for w in g_tokens
+            )
+            if is_sup_cue and (
+                lemma.endswith("aiz") or any("ADJ.SUP" in t for t in morph_tags)
             ):
                 score += 0.12
             elif lemma.endswith("ii"):
